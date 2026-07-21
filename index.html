@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>健康跳一跳 · 答题复活</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; overflow: hidden; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    background: #eef2f7;
+  }
+  #game { position: fixed; inset: 0; display: block; }
+
+  /* ---------- HUD ---------- */
+  #title {
+    position: fixed; top: 16px; width: 100%; text-align: center;
+    font-size: 13px; color: #9aa0ad; letter-spacing: 2px; pointer-events: none;
+  }
+  #score {
+    position: fixed; top: 34px; width: 100%; text-align: center;
+    font-size: 40px; font-weight: 700; color: #3b3f4a; pointer-events: none;
+  }
+  #best {
+    position: fixed; top: 20px; right: 16px;
+    font-size: 13px; color: #8a8f9c; background: rgba(255,255,255,.7);
+    padding: 6px 12px; border-radius: 14px; pointer-events: none;
+  }
+  #tip {
+    position: fixed; bottom: 64px; width: 100%; text-align: center;
+    font-size: 14px; color: #9aa0ad; pointer-events: none; transition: opacity .6s;
+  }
+  #powerBar {
+    position: fixed; left: 50%; bottom: 36px; transform: translateX(-50%);
+    width: min(60%, 260px); height: 10px;
+    background: rgba(0,0,0,.08); border-radius: 5px; overflow: hidden;
+    opacity: 0; transition: opacity .15s; pointer-events: none;
+  }
+  #powerFill {
+    height: 100%; width: 0;
+    background: linear-gradient(90deg, #52c41a, #fadb14, #f5222d);
+    border-radius: 5px;
+  }
+
+  /* ---------- 答题弹窗 ---------- */
+  .hidden { display: none !important; }
+  #quizMask {
+    position: fixed; inset: 0; z-index: 10;
+    background: rgba(20, 24, 34, .45);
+    display: flex; align-items: center; justify-content: center;
+  }
+  #quizCard {
+    width: min(88%, 350px); background: #fff; border-radius: 18px;
+    padding: 22px 20px 20px; box-shadow: 0 12px 40px rgba(0,0,0,.25);
+    animation: pop .25s ease-out;
+  }
+  @keyframes pop {
+    from { transform: scale(.85); opacity: 0; }
+    to   { transform: scale(1);   opacity: 1; }
+  }
+  #quizTitle { font-size: 19px; font-weight: 700; color: #2b2f3a; text-align: center; }
+  #quizSub { margin-top: 6px; font-size: 13px; color: #9aa0ad; text-align: center; }
+  #quizQ {
+    margin-top: 14px; font-size: 16px; font-weight: 600; color: #2b2f3a; line-height: 1.5;
+  }
+  .opt {
+    display: block; width: 100%; margin-top: 10px; padding: 12px 14px;
+    font-size: 15px; text-align: left; color: #3b3f4a;
+    background: #f4f6fa; border: 2px solid transparent; border-radius: 12px;
+    cursor: pointer; transition: background .15s;
+  }
+  .opt:active { background: #e8ecf3; }
+  .opt.right { background: #e8f8ee; border-color: #52c41a; color: #2a8c1f; font-weight: 600; }
+  .opt.wrong { background: #fdeeee; border-color: #f5222d; color: #c41d1d; }
+  .opt:disabled { cursor: default; }
+  #quizHint {
+    margin-top: 12px; padding: 10px 12px; border-radius: 10px;
+    background: #fffbe6; color: #ad6800; font-size: 13px; line-height: 1.6;
+  }
+  #restartBtn {
+    display: block; width: 100%; margin-top: 12px; padding: 12px;
+    font-size: 15px; font-weight: 600; color: #fff;
+    background: #3b3f4a; border: none; border-radius: 12px; cursor: pointer;
+  }
+  #restartBtn:active { opacity: .85; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="title">🏥 健康跳一跳 · 答题复活版</div>
+<div id="score">0</div>
+<div id="best">最高 0</div>
+<div id="tip">按住屏幕蓄力，松开起跳</div>
+<div id="powerBar"><div id="powerFill"></div></div>
+
+<div id="quizMask" class="hidden">
+  <div id="quizCard">
+    <div id="quizTitle">😵 哎呀，跳失败了！</div>
+    <div id="quizSub">答对一题即可原地复活，继续游戏</div>
+    <div id="quizQ"></div>
+    <div id="quizOpts"></div>
+    <div id="quizHint" class="hidden"></div>
+    <button id="restartBtn" class="hidden">重新开始</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ============================================================
+   * 题库：可自行替换/增删。answer 为正确选项下标（从 0 开始）
+   * ============================================================ */
+  var QUESTIONS = [
+    { q: '正常成人安静状态下的心率范围是？', options: ['40～60 次/分', '60～100 次/分', '100～140 次/分', '越快越好'], answer: 1, hint: '想想体检报告上的常见数值，运动员可能偏慢但一般不低于 60。' },
+    { q: '测量腋下体温，超过多少度属于发热？', options: ['36.5℃', '37.0℃', '37.3℃', '38.5℃'], answer: 2, hint: '37.3～38℃ 称为低热。' },
+    { q: '成人心肺复苏（CPR）的胸外按压频率应为？', options: ['60～80 次/分', '80～100 次/分', '100～120 次/分', '越快越好不限速'], answer: 2, hint: '和流行歌曲《最炫民族风》的节奏差不多。' },
+    { q: '“七步洗手法”的口诀是？', options: ['上下左右中', '内外夹弓大立腕', '前后搓揉冲', '一二三四五六七'], answer: 1, hint: '第一步是掌心相对搓洗（内），最后一步是洗手腕（腕）。' },
+    { q: '我国急救电话号码是？', options: ['110', '119', '120', '12345'], answer: 2, hint: '和“要爱你”谐音，救护车专用。' },
+    { q: '《中国居民膳食指南》建议成人每天食盐摄入量不超过？', options: ['3 克', '5 克', '10 克', '15 克'], answer: 1, hint: '大约是一个啤酒瓶盖抹平的量。' },
+    { q: '正常空腹血糖的参考范围是？', options: ['3.9～6.1 mmol/L', '7.0～11.1 mmol/L', '11.1～15 mmol/L', '越低越好'], answer: 0, hint: '上限刚过 6，超过 7 就要警惕糖尿病了。' },
+    { q: '成年人建议每晚睡眠时长为？', options: ['4～5 小时', '5～6 小时', '7～8 小时', '10 小时以上'], answer: 2, hint: '“早睡早起身体好”，保证一个完整夜班护士都羡慕的长度。' },
+    { q: '世界手卫生日是每年的？', options: ['3 月 12 日', '5 月 5 日', '8 月 19 日', '12 月 1 日'], answer: 1, hint: '“五五”洗手，拯救生命。' },
+    { q: '测量血压时，袖带正确绑在哪个位置？', options: ['手腕', '上臂肘窝上方 2～3 厘米', '小臂中段', '大腿'], answer: 1, hint: '和护士抽血扎止血带的位置差不多。' },
+    { q: '乙型肝炎的主要传播途径是？', options: ['共餐、握手', '血液、母婴和性接触', '空气飞沫', '蚊虫叮咬'], answer: 1, hint: '日常一起吃饭、拥抱不会传染乙肝。' },
+    { q: '处方药的正确使用方式是？', options: ['药店随便买', '凭执业医师处方购买并遵医嘱使用', '看广告自行服用', '症状像就照搬别人的药'], answer: 1, hint: '“Rx”标志的药，必须医生开单子。' },
+    { q: '成人每天推荐饮水量大约是？', options: ['300～500 毫升', '800～1000 毫升', '1500～1700 毫升', '5000 毫升以上'], answer: 2, hint: '大约 7～8 杯普通玻璃杯的量。' },
+    { q: '被生锈铁钉扎伤较深，最应该做的是？', options: ['贴个创可贴就行', '用力把血挤干即可', '及时就医，评估是否需要打破伤风针', '用嘴吸一吸伤口'], answer: 2, hint: '破伤风杆菌喜欢“深而窄、缺氧”的伤口环境。' }
+  ];
+
+  /* ============================================================
+   * 基础工具
+   * ============================================================ */
+  var canvas = document.getElementById('game');
+  var ctx = canvas.getContext('2d');
+  var scoreEl = document.getElementById('score');
+  var bestEl = document.getElementById('best');
+  var tipEl = document.getElementById('tip');
+  var powerBarEl = document.getElementById('powerBar');
+  var powerFillEl = document.getElementById('powerFill');
+
+  var W = 0, H = 0, DPR = 1;
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = W * DPR; canvas.height = H * DPR;
+    canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  var COS30 = Math.cos(Math.PI / 6); // 0.866
+  var SIN30 = 0.5;
+  var TAU = Math.PI * 2;
+
+  function rand(a, b) { return a + Math.random() * (b - a); }
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+
+  function shade(hex, amt) {
+    var n = parseInt(hex.slice(1), 16);
+    var r = clamp((n >> 16) + amt, 0, 255);
+    var g = clamp(((n >> 8) & 255) + amt, 0, 255);
+    var b = clamp((n & 255) + amt, 0, 255);
+    return 'rgb(' + r + ',' + g + ',' + b + ')';
+  }
+
+  /* ============================================================
+   * 音效（WebAudio 简单蜂鸣，失败静默）
+   * ============================================================ */
+  var actx = null, chargeOsc = null, chargeGain = null;
+  function ensureAudio() {
+    try {
+      if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+      if (actx.state === 'suspended') actx.resume();
+    } catch (e) {}
+  }
+  function tone(freq, dur, type, vol) {
+    try {
+      ensureAudio(); if (!actx) return;
+      var o = actx.createOscillator(), g = actx.createGain();
+      o.type = type || 'sine'; o.frequency.value = freq;
+      g.gain.value = vol || 0.12;
+      o.connect(g); g.connect(actx.destination);
+      o.start();
+      g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + (dur || 0.12));
+      o.stop(actx.currentTime + (dur || 0.12));
+    } catch (e) {}
+  }
+  function startChargeTone() {
+    try {
+      ensureAudio(); if (!actx || chargeOsc) return;
+      chargeOsc = actx.createOscillator(); chargeGain = actx.createGain();
+      chargeOsc.type = 'sine'; chargeOsc.frequency.value = 180;
+      chargeGain.gain.value = 0.05;
+      chargeOsc.connect(chargeGain); chargeGain.connect(actx.destination);
+      chargeOsc.start();
+    } catch (e) {}
+  }
+  function stopChargeTone() {
+    try { if (chargeOsc) { chargeOsc.stop(); chargeOsc.disconnect(); } } catch (e) {}
+    chargeOsc = null; chargeGain = null;
+  }
+
+  /* ============================================================
+   * 游戏状态
+   * ============================================================ */
+  var STATE = { IDLE: 0, CHARGING: 1, JUMPING: 2, FALLING: 3, QUIZ: 4 };
+  var state = STATE.IDLE;
+
+  var PALETTE = ['#8e9aaf', '#c8b6ff', '#90be6d', '#f9c74f', '#f9844a', '#4cc9f0', '#b5838d', '#43aa8b', '#f3722c'];
+  var DIRS = [{ x: -1, y: 0 }, { x: 0, y: -1 }]; // 左上 / 右上（屏幕方向）
+
+  var CHARGE_TIME = 1500;   // 蓄力满所需毫秒
+  var MIN_JUMP = 30;        // 最小跳跃距离（世界单位）
+  var MAX_JUMP = 290;       // 最大跳跃距离
+
+  var platforms = [];
+  var curIdx = 0;
+  var step = 0;
+  var score = 0;
+  var best = 0;
+  try { best = parseInt(localStorage.getItem('ttt_best') || '0', 10) || 0; } catch (e) {}
+  bestEl.textContent = '最高 ' + best;
+
+  var player = { x: 0, y: 0, z: 0, squash: 0, rot: 0 };
+  var cam = { x: 0, y: 0 };
+  var camTarget = { x: 0, y: 0 };
+  var popups = [];
+
+  var power = 0;
+  var jump = null; // {sx, sy, dx, dy, dist, dur, t, outcome, landX, landY}
+  var fall = null; // {vz, dirX, dirY, speed, quizShown}
+
+  /* ---------- 世界 -> 屏幕 投影 ---------- */
+  function project(x, y, z) {
+    return {
+      x: W / 2 + ((x - cam.x) - (y - cam.y)) * COS30,
+      y: H * 0.55 + ((x - cam.x) + (y - cam.y)) * SIN30 - z
+    };
+  }
+
+  /* ---------- 平台 ---------- */
+  function makePlatform(x, y, size) {
+    var shape = Math.random() < 0.3 ? 'cyl' : 'box';
+    return {
+      x: x, y: y,
+      w: size, d: size, r: size / 2,
+      h: rand(28, 62),
+      shape: shape,
+      color: PALETTE[Math.floor(Math.random() * PALETTE.length)]
+    };
+  }
+
+  function genNext() {
+    var last = platforms[platforms.length - 1];
+    var dir = DIRS[step % 2]; step++;
+    var size = Math.max(52, rand(62, 104) - score * 0.8);
+    var dist = rand(115, 258);
+    var p = makePlatform(last.x + dir.x * dist, last.y + dir.y * dist, size);
+    platforms.push(p);
+  }
+
+  function contains(p, x, y, tol) {
+    tol = tol || 0;
+    if (p.shape === 'cyl') {
+      var dx = x - p.x, dy = y - p.y;
+      return dx * dx + dy * dy <= (p.r + tol) * (p.r + tol);
+    }
+    return Math.abs(x - p.x) <= p.w / 2 + tol && Math.abs(y - p.y) <= p.d / 2 + tol;
+  }
+
+  function poly(pts, fill) {
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    for (var i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+    ctx.closePath();
+    ctx.fillStyle = fill;
+    ctx.fill();
+  }
+
+  function drawPlatform(p, squash) {
+    var h = p.h * (squash || 1);
+    // 地面阴影
+    var g = project(p.x, p.y, 0);
+    ctx.beginPath();
+    ctx.ellipse(g.x, g.y + 4, p.w * 0.78, p.w * 0.44, 0, 0, TAU);
+    ctx.fillStyle = 'rgba(40,50,70,0.06)';
+    ctx.fill();
+
+    if (p.shape === 'box') {
+      var hw = p.w / 2, hd = p.d / 2;
+      var top = [
+        project(p.x - hw, p.y - hd, h), project(p.x + hw, p.y - hd, h),
+        project(p.x + hw, p.y + hd, h), project(p.x - hw, p.y + hd, h)
+      ];
+      var bot = [
+        project(p.x - hw, p.y - hd, 0), project(p.x + hw, p.y - hd, 0),
+        project(p.x + hw, p.y + hd, 0), project(p.x - hw, p.y + hd, 0)
+      ];
+      poly([top[1], top[2], bot[2], bot[1]], shade(p.color, -22)); // +x 面
+      poly([top[2], top[3], bot[3], bot[2]], shade(p.color, -42)); // +y 面
+      poly(top, p.color);                                          // 顶面
+    } else {
+      var c = project(p.x, p.y, h), b = project(p.x, p.y, 0);
+      var rx = p.r * 1.225, ry = p.r * 0.707;
+      ctx.beginPath();
+      ctx.moveTo(c.x - rx, c.y);
+      ctx.lineTo(b.x - rx, b.y);
+      ctx.ellipse(b.x, b.y, rx, ry, 0, Math.PI, 0, true);
+      ctx.lineTo(c.x + rx, c.y);
+      ctx.closePath();
+      ctx.fillStyle = shade(p.color, -32);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(c.x, c.y, rx, ry, 0, 0, TAU);
+      ctx.fillStyle = p.color;
+      ctx.fill();
+    }
+  }
+
+  /* ---------- 玩家 ---------- */
+  function drawPlayer() {
+    var s = project(player.x, player.y, player.z);
+    var sq = player.squash;
+    ctx.save();
+    ctx.translate(s.x, s.y);
+    if (player.rot) ctx.rotate(player.rot);
+    ctx.scale(1 + 0.25 * sq, 1 - 0.3 * sq);
+    // 身体
+    ctx.beginPath();
+    ctx.moveTo(-10, -26);
+    ctx.lineTo(-10, 0);
+    ctx.ellipse(0, 0, 10, 5.5, 0, Math.PI, 0, true);
+    ctx.lineTo(10, -26);
+    ctx.closePath();
+    ctx.fillStyle = '#47425f';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(0, -26, 10, 5.5, 0, 0, TAU);
+    ctx.fillStyle = '#575073';
+    ctx.fill();
+    // 头
+    ctx.beginPath();
+    ctx.arc(0, -26 - 8, 9.5, 0, TAU);
+    ctx.fillStyle = '#f4f1ea';
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawPlayerShadow() {
+    // 影子落在玩家正下方的平台顶面上
+    var under = null;
+    var next = platforms[curIdx + 1], cur = platforms[curIdx];
+    if (next && contains(next, player.x, player.y)) under = next;
+    else if (cur && contains(cur, player.x, player.y)) under = cur;
+    if (!under) return;
+    var h = under.h;
+    var drop = clamp(player.z - h, 0, 320);
+    var alpha = 0.22 * (1 - drop / 340);
+    if (alpha <= 0.02) return;
+    var s = project(player.x, player.y, h + 0.5);
+    var k = 1 - drop / 500;
+    ctx.beginPath();
+    ctx.ellipse(s.x, s.y, 11 * k, 6.2 * k, 0, 0, TAU);
+    ctx.fillStyle = 'rgba(20,25,40,' + alpha.toFixed(3) + ')';
+    ctx.fill();
+  }
+
+  function drawPopups(now) {
+    ctx.textAlign = 'center';
+    for (var i = popups.length - 1; i >= 0; i--) {
+      var p = popups[i];
+      var t = (now - p.t0) / p.life;
+      if (t >= 1) { popups.splice(i, 1); continue; }
+      var s = project(p.x, p.y, p.z);
+      ctx.globalAlpha = 1 - t;
+      ctx.font = '700 18px -apple-system, sans-serif';
+      ctx.fillStyle = p.color;
+      ctx.fillText(p.text, s.x, s.y - 40 - t * 36);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /* ============================================================
+   * 输入：按住蓄力，松开起跳
+   * ============================================================ */
+  function onPress(e) {
+    if (state !== STATE.IDLE) return;
+    e.preventDefault();
+    ensureAudio();
+    state = STATE.CHARGING;
+    power = 0;
+    powerBarEl.style.opacity = '1';
+    startChargeTone();
+  }
+
+  function onRelease() {
+    if (state !== STATE.CHARGING) return;
+    stopChargeTone();
+    powerBarEl.style.opacity = '0';
+    powerFillEl.style.width = '0';
+    player.squash = 0;
+    doJump();
+  }
+
+  canvas.addEventListener('pointerdown', onPress);
+  window.addEventListener('pointerup', onRelease);
+  window.addEventListener('pointercancel', onRelease);
+  window.addEventListener('blur', onRelease);
+  document.addEventListener('touchmove', function (e) { e.preventDefault(); }, { passive: false });
+  document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+
+  /* ============================================================
+   * 跳跃与判定
+   * ============================================================ */
+  function doJump() {
+    var cur = platforms[curIdx];
+    var dir = DIRS[(step - 1) % 2]; // 与最近生成的下一个平台同方向
+    var dist = MIN_JUMP + power * (MAX_JUMP - MIN_JUMP);
+    var landX = player.x + dir.x * dist;
+    var landY = player.y + dir.y * dist;
+
+    var next = platforms[curIdx + 1];
+    var outcome = 'fall';
+    if (next && contains(next, landX, landY, 2)) outcome = 'next';
+    else if (contains(cur, landX, landY, 2)) outcome = 'current';
+
+    jump = {
+      sx: player.x, sy: player.y, sz: cur.h,
+      dx: dir.x, dy: dir.y,
+      dist: dist, dur: 300 + dist * 1.5, t: 0,
+      outcome: outcome, landX: landX, landY: landY
+    };
+    state = STATE.JUMPING;
+    tone(420, 0.08, 'triangle', 0.08);
+  }
+
+  function resolveJump() {
+    var cur = platforms[curIdx];
+    var next = platforms[curIdx + 1];
+    player.x = jump.landX; player.y = jump.landY;
+
+    if (jump.outcome === 'next') {
+      player.z = next.h;
+      var ddx = jump.landX - next.x, ddy = jump.landY - next.y;
+      var centered = ddx * ddx + ddy * ddy < 12 * 12;
+      score += centered ? 2 : 1;
+      popups.push({
+        x: next.x, y: next.y, z: next.h,
+        text: centered ? '+2' : '+1',
+        color: centered ? '#f5222d' : '#3b3f4a',
+        t0: performance.now(), life: 800
+      });
+      updateScore();
+      tipEl.style.opacity = '0';
+      curIdx++;
+      if (curIdx > 3) { platforms.splice(0, curIdx - 1); curIdx = 1; }
+      genNext();
+      camTarget.x = (platforms[curIdx].x + platforms[curIdx + 1].x) / 2;
+      camTarget.y = (platforms[curIdx].y + platforms[curIdx + 1].y) / 2;
+      tone(centered ? 880 : 660, 0.1, 'sine', 0.1);
+      state = STATE.IDLE;
+    } else if (jump.outcome === 'current') {
+      player.z = cur.h;
+      tone(500, 0.06, 'sine', 0.06);
+      state = STATE.IDLE;
+    } else {
+      // 掉落
+      fall = { vz: 0, dirX: jump.dx, dirY: jump.dy, speed: jump.dist / jump.dur * 0.35, quizShown: false };
+      state = STATE.FALLING;
+      tone(180, 0.3, 'sawtooth', 0.08);
+    }
+    jump = null;
+  }
+
+  function updateScore() {
+    scoreEl.textContent = score;
+    if (score > best) {
+      best = score;
+      bestEl.textContent = '最高 ' + best;
+      try { localStorage.setItem('ttt_best', String(best)); } catch (e) {}
+    }
+  }
+
+  /* ============================================================
+   * 答题复活
+   * ============================================================ */
+  var quizMask = document.getElementById('quizMask');
+  var quizQ = document.getElementById('quizQ');
+  var quizOpts = document.getElementById('quizOpts');
+  var quizHint = document.getElementById('quizHint');
+  var quizSub = document.getElementById('quizSub');
+  var restartBtn = document.getElementById('restartBtn');
+  var lastQIdx = -1;
+  var answeredRight = false;
+
+  function openQuiz() {
+    state = STATE.QUIZ;
+    answeredRight = false;
+    quizSub.textContent = '本局得分 ' + score + ' · 答对即可原地复活';
+    var idx;
+    do { idx = Math.floor(Math.random() * QUESTIONS.length); }
+    while (QUESTIONS.length > 1 && idx === lastQIdx);
+    lastQIdx = idx;
+    var q = QUESTIONS[idx];
+
+    quizQ.textContent = q.q;
+    quizHint.classList.add('hidden');
+    restartBtn.classList.add('hidden');
+    quizOpts.innerHTML = '';
+
+    q.options.forEach(function (text, i) {
+      var btn = document.createElement('button');
+      btn.className = 'opt';
+      btn.textContent = text;
+      btn.addEventListener('click', function () { onAnswer(btn, i, q); });
+      quizOpts.appendChild(btn);
+    });
+    quizMask.classList.remove('hidden');
+  }
+
+  function onAnswer(btn, i, q) {
+    if (answeredRight) return;
+    if (i === q.answer) {
+      answeredRight = true;
+      btn.classList.add('right');
+      var btns = quizOpts.querySelectorAll('.opt');
+      for (var k = 0; k < btns.length; k++) btns[k].disabled = true;
+      tone(880, 0.15, 'sine', 0.12);
+      setTimeout(function () { tone(1174, 0.2, 'sine', 0.12); }, 130);
+      setTimeout(revive, 700);
+    } else {
+      btn.classList.add('wrong');
+      btn.disabled = true;
+      quizHint.textContent = '💡 提示：' + q.hint + '（请重新作答）';
+      quizHint.classList.remove('hidden');
+      restartBtn.classList.remove('hidden');
+      tone(196, 0.25, 'square', 0.08);
+    }
+  }
+
+  function revive() {
+    quizMask.classList.add('hidden');
+    var cur = platforms[curIdx];
+    player.x = cur.x; player.y = cur.y; player.z = cur.h;
+    player.rot = 0; player.squash = 0;
+    fall = null;
+    state = STATE.IDLE;
+  }
+
+  restartBtn.addEventListener('click', function () {
+    quizMask.classList.add('hidden');
+    resetGame();
+  });
+
+  /* ============================================================
+   * 初始化 / 重置
+   * ============================================================ */
+  function resetGame() {
+    platforms = [makePlatform(0, 0, 110)];
+    platforms[0].h = 46;
+    curIdx = 0; step = 0; score = 0;
+    updateScore();
+    genNext();
+    var cur = platforms[0], next = platforms[1];
+    player.x = cur.x; player.y = cur.y; player.z = cur.h;
+    player.rot = 0; player.squash = 0;
+    camTarget.x = (cur.x + next.x) / 2;
+    camTarget.y = (cur.y + next.y) / 2;
+    cam.x = camTarget.x; cam.y = camTarget.y;
+    popups = []; jump = null; fall = null; power = 0;
+    tipEl.style.opacity = '1';
+    state = STATE.IDLE;
+  }
+
+  /* ============================================================
+   * 主循环
+   * ============================================================ */
+  var lastTs = 0;
+  function loop(ts) {
+    requestAnimationFrame(loop);
+    var dt = Math.min(ts - lastTs, 50) || 16;
+    lastTs = ts;
+
+    // 摄像机缓动
+    var k = Math.min(1, dt * 0.006);
+    cam.x += (camTarget.x - cam.x) * k;
+    cam.y += (camTarget.y - cam.y) * k;
+
+    if (state === STATE.CHARGING) {
+      power = Math.min(1, power + dt / CHARGE_TIME);
+      player.squash = power;
+      powerFillEl.style.width = (power * 100).toFixed(1) + '%';
+      if (chargeOsc) { try { chargeOsc.frequency.value = 180 + power * 420; } catch (e) {} }
+    } else if (state === STATE.JUMPING && jump) {
+      jump.t += dt;
+      var t = Math.min(jump.t / jump.dur, 1);
+      player.x = jump.sx + jump.dx * jump.dist * t;
+      player.y = jump.sy + jump.dy * jump.dist * t;
+      var jh = 60 + jump.dist * 0.32;
+      player.z = jump.sz + 4 * jh * t * (1 - t);
+      if (t >= 1) resolveJump();
+    } else if (state === STATE.FALLING && fall) {
+      fall.vz -= 2400 * dt / 1000;
+      player.z += fall.vz * dt / 1000;
+      player.x += fall.dirX * fall.speed * dt;
+      player.y += fall.dirY * fall.speed * dt;
+      player.rot += dt * 0.008;
+      if (player.z < -140 && !fall.quizShown) {
+        fall.quizShown = true;
+        openQuiz();
+      }
+    }
+
+    // ---------- 渲染 ----------
+    var bg = ctx.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, '#e6ecf4');
+    bg.addColorStop(1, '#f7fafc');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    var order = platforms.slice().sort(function (a, b) { return (a.x + a.y) - (b.x + b.y); });
+    for (var i = 0; i < order.length; i++) {
+      var p = order[i];
+      var sq = (state === STATE.CHARGING && p === platforms[curIdx]) ? 1 - power * 0.25 : 1;
+      drawPlatform(p, sq);
+    }
+    drawPlayerShadow();
+    drawPlayer();
+    drawPopups(ts);
+  }
+
+  resetGame();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
