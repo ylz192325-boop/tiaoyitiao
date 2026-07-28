@@ -153,20 +153,23 @@
   ];
 
   /* ============================================================
-   * 可替换素材：填入图片路径（同目录文件 / URL / base64 data URI），
-   * 留空字符串则使用内置矢量绘制，随时可改。
-   *   player           小人：透明底 PNG，建议宽高比约 1:2，图片底部为脚
-   *   boxTop / boxSide 方块平台的顶面 / 侧面纹理
-   *   cylTop / cylSide 圆柱平台的顶面 / 侧面纹理
+   * 可替换素材：每个位置一张独立图片，各自单独配置。
+   * 填入图片路径（同目录文件 / URL / base64 data URI），
+   * 留空字符串则该位置使用内置矢量绘制，随时可改。
+   *   player   小人（护士）：透明底 PNG，建议宽高比约 1:2，图片底部为脚
+   *   boxTop   方块平台顶面（药箱盖）
+   *   boxSide  方块平台侧面（药箱身）
+   *   cylTop   圆柱平台顶面（药罐盖）
+   *   cylSide  圆柱平台侧面（药瓶身）
    * 也可以在浏览器控制台运行时替换：
-   *   setTTTAsset('player', 'nurse.png')
+   *   setTTTAsset('boxSide', 'assets/my-side.png')
    * ============================================================ */
   var ASSETS = {
     player: 'assets/player.png',
-    boxTop: 'assets/box.png',
-    boxSide: 'assets/box.png',
-    cylTop: 'assets/cylinder.jpg',
-    cylSide: 'assets/cylinder.jpg'
+    boxTop: 'assets/box-top.png',
+    boxSide: 'assets/box-side.png',
+    cylTop: 'assets/cylinder-top.jpg',
+    cylSide: 'assets/cylinder-side.jpg'
   };
   var IMGS = {};
   function loadAsset(key, url) {
@@ -302,8 +305,9 @@
   }
 
   /* ---------- 平台 ---------- */
-  function makePlatform(x, y, size) {
-    var shape = Math.random() < 0.3 ? 'cyl' : 'box';
+  // shape 不传时随机；传入时强制使用（用于相邻平台交替，避免连续出现同种素材）
+  function makePlatform(x, y, size, shape) {
+    shape = shape || (Math.random() < 0.3 ? 'cyl' : 'box');
     return {
       x: x, y: y,
       w: size, d: size, r: size / 2,
@@ -318,7 +322,8 @@
     var dir = DIRS[step % 2]; step++;
     var size = Math.max(52, rand(62, 104) - score * 0.8) * Math.max(SCALE, 0.85);
     var dist = rand(115, 258) * SCALE;
-    var p = makePlatform(last.x + dir.x * dist, last.y + dir.y * dist, size);
+    var nextShape = last.shape === 'box' ? 'cyl' : 'box'; // 与上一个平台交替
+    var p = makePlatform(last.x + dir.x * dist, last.y + dir.y * dist, size, nextShape);
     platforms.push(p);
   }
 
