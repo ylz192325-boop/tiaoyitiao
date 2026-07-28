@@ -2,7 +2,11 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#eef2f7">
 <title>健康跳一跳 · 答题复活</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -17,34 +21,37 @@
   }
   #game { position: fixed; inset: 0; display: block; }
 
+  html { overscroll-behavior: none; }
+  button { touch-action: manipulation; }
+
   /* ---------- HUD ---------- */
   #title {
-    position: fixed; top: 16px; width: 100%; text-align: center;
+    position: fixed; top: calc(10px + env(safe-area-inset-top)); width: 100%; text-align: center;
     font-size: 13px; color: #9aa0ad; letter-spacing: 2px; pointer-events: none;
   }
   #score {
-    position: fixed; top: 34px; width: 100%; text-align: center;
-    font-size: 40px; font-weight: 700; color: #3b3f4a; pointer-events: none;
+    position: fixed; top: calc(28px + env(safe-area-inset-top)); width: 100%; text-align: center;
+    font-size: clamp(32px, 10vw, 44px); font-weight: 700; color: #3b3f4a; pointer-events: none;
   }
   #best {
-    position: fixed; top: 20px; right: 16px;
+    position: fixed; top: calc(14px + env(safe-area-inset-top)); right: calc(12px + env(safe-area-inset-right));
     font-size: 13px; color: #8a8f9c; background: rgba(255,255,255,.7);
     padding: 6px 12px; border-radius: 14px; pointer-events: none;
   }
   #tip {
-    position: fixed; bottom: 64px; width: 100%; text-align: center;
+    position: fixed; bottom: calc(64px + env(safe-area-inset-bottom)); width: 100%; text-align: center;
     font-size: 14px; color: #9aa0ad; pointer-events: none; transition: opacity .6s;
   }
   #powerBar {
-    position: fixed; left: 50%; bottom: 36px; transform: translateX(-50%);
-    width: min(60%, 260px); height: 10px;
-    background: rgba(0,0,0,.08); border-radius: 5px; overflow: hidden;
+    position: fixed; left: 50%; bottom: calc(30px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+    width: min(64%, 280px); height: 12px;
+    background: rgba(0,0,0,.08); border-radius: 6px; overflow: hidden;
     opacity: 0; transition: opacity .15s; pointer-events: none;
   }
   #powerFill {
     height: 100%; width: 0;
     background: linear-gradient(90deg, #52c41a, #fadb14, #f5222d);
-    border-radius: 5px;
+    border-radius: 6px;
   }
 
   /* ---------- 答题弹窗 ---------- */
@@ -58,6 +65,9 @@
     width: min(88%, 350px); background: #fff; border-radius: 18px;
     padding: 22px 20px 20px; box-shadow: 0 12px 40px rgba(0,0,0,.25);
     animation: pop .25s ease-out;
+    max-height: calc(100% - 48px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
   }
   @keyframes pop {
     from { transform: scale(.85); opacity: 0; }
@@ -88,6 +98,14 @@
     background: #3b3f4a; border: none; border-radius: 12px; cursor: pointer;
   }
   #restartBtn:active { opacity: .85; }
+
+  /* 矮屏（横屏/小屏手机）紧凑布局 */
+  @media (max-height: 620px) {
+    #quizCard { padding: 16px 16px 14px; }
+    #quizTitle { font-size: 17px; }
+    #quizQ { font-size: 15px; margin-top: 10px; }
+    .opt { margin-top: 8px; padding: 10px 12px; }
+  }
 </style>
 </head>
 <body>
@@ -135,6 +153,35 @@
   ];
 
   /* ============================================================
+   * 可替换素材：填入图片路径（同目录文件 / URL / base64 data URI），
+   * 留空字符串则使用内置矢量绘制，随时可改。
+   *   player           小人：透明底 PNG，建议宽高比约 1:2，图片底部为脚
+   *   boxTop / boxSide 方块平台的顶面 / 侧面纹理
+   *   cylTop / cylSide 圆柱平台的顶面 / 侧面纹理
+   * 也可以在浏览器控制台运行时替换：
+   *   setTTTAsset('player', 'nurse.png')
+   * ============================================================ */
+  var ASSETS = {
+    player: 'assets/player.png',
+    boxTop: 'assets/box.png',
+    boxSide: 'assets/box.png',
+    cylTop: 'assets/cylinder.jpg',
+    cylSide: 'assets/cylinder.jpg'
+  };
+  var IMGS = {};
+  function loadAsset(key, url) {
+    if (!url) { delete IMGS[key]; return; }
+    var img = new Image();
+    img.onload = function () { IMGS[key] = img; };
+    img.onerror = function () { delete IMGS[key]; };
+    img.src = url;
+  }
+  Object.keys(ASSETS).forEach(function (key) { loadAsset(key, ASSETS[key]); });
+  window.setTTTAsset = function (key, url) {
+    if (key in ASSETS) { ASSETS[key] = url; loadAsset(key, url); }
+  };
+
+  /* ============================================================
    * 基础工具
    * ============================================================ */
   var canvas = document.getElementById('game');
@@ -145,15 +192,18 @@
   var powerBarEl = document.getElementById('powerBar');
   var powerFillEl = document.getElementById('powerFill');
 
-  var W = 0, H = 0, DPR = 1;
+  var W = 0, H = 0, DPR = 1, SCALE = 1;
   function resize() {
     DPR = Math.min(window.devicePixelRatio || 1, 2);
     W = window.innerWidth; H = window.innerHeight;
     canvas.width = W * DPR; canvas.height = H * DPR;
     canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    // 按屏幕短边缩放世界尺度：小屏手机上跳跃距离相应缩短，手感一致
+    SCALE = Math.max(0.72, Math.min(1.15, Math.min(W, H) / 400));
   }
   window.addEventListener('resize', resize);
+  window.addEventListener('orientationchange', resize);
   resize();
 
   var COS30 = Math.cos(Math.PI / 6); // 0.866
@@ -206,6 +256,11 @@
   function stopChargeTone() {
     try { if (chargeOsc) { chargeOsc.stop(); chargeOsc.disconnect(); } } catch (e) {}
     chargeOsc = null; chargeGain = null;
+  }
+
+  /* ---------- 震动反馈（支持的 Android 设备生效，iOS 静默忽略） ---------- */
+  function buzz(ms) {
+    try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {}
   }
 
   /* ============================================================
@@ -261,8 +316,8 @@
   function genNext() {
     var last = platforms[platforms.length - 1];
     var dir = DIRS[step % 2]; step++;
-    var size = Math.max(52, rand(62, 104) - score * 0.8);
-    var dist = rand(115, 258);
+    var size = Math.max(52, rand(62, 104) - score * 0.8) * Math.max(SCALE, 0.85);
+    var dist = rand(115, 258) * SCALE;
     var p = makePlatform(last.x + dir.x * dist, last.y + dir.y * dist, size);
     platforms.push(p);
   }
@@ -285,6 +340,23 @@
     ctx.fill();
   }
 
+  // 把图片仿射映射到平行四边形（p0=左上, p1=右上, p3=左下，第四点自动推算）
+  function drawPara(img, p0, p1, p3) {
+    var w = img.width, h = img.height;
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(p0.x, p0.y);
+    ctx.lineTo(p1.x, p1.y);
+    ctx.lineTo(p1.x + p3.x - p0.x, p1.y + p3.y - p0.y);
+    ctx.lineTo(p3.x, p3.y);
+    ctx.closePath();
+    ctx.clip();
+    ctx.transform((p1.x - p0.x) / w, (p1.y - p0.y) / w,
+                  (p3.x - p0.x) / h, (p3.y - p0.y) / h, p0.x, p0.y);
+    ctx.drawImage(img, 0, 0);
+    ctx.restore();
+  }
+
   function drawPlatform(p, squash) {
     var h = p.h * (squash || 1);
     // 地面阴影
@@ -304,24 +376,52 @@
         project(p.x - hw, p.y - hd, 0), project(p.x + hw, p.y - hd, 0),
         project(p.x + hw, p.y + hd, 0), project(p.x - hw, p.y + hd, 0)
       ];
-      poly([top[1], top[2], bot[2], bot[1]], shade(p.color, -22)); // +x 面
-      poly([top[2], top[3], bot[3], bot[2]], shade(p.color, -42)); // +y 面
-      poly(top, p.color);                                          // 顶面
+      var sideImg = IMGS.boxSide, topImg = IMGS.boxTop;
+      if (sideImg) {
+        drawPara(sideImg, top[1], top[2], bot[1]);               // +x 面
+        poly([top[1], top[2], bot[2], bot[1]], 'rgba(0,0,0,0.10)');
+        drawPara(sideImg, top[3], top[2], bot[3]);               // +y 面
+        poly([top[2], top[3], bot[3], bot[2]], 'rgba(0,0,0,0.20)');
+      } else {
+        poly([top[1], top[2], bot[2], bot[1]], shade(p.color, -22)); // +x 面
+        poly([top[2], top[3], bot[3], bot[2]], shade(p.color, -42)); // +y 面
+      }
+      if (topImg) drawPara(topImg, top[0], top[1], top[3]);      // 顶面
+      else poly(top, p.color);
     } else {
       var c = project(p.x, p.y, h), b = project(p.x, p.y, 0);
       var rx = p.r * 1.225, ry = p.r * 0.707;
+      var cylSide = IMGS.cylSide, cylTop = IMGS.cylTop;
+      // 侧面
       ctx.beginPath();
       ctx.moveTo(c.x - rx, c.y);
       ctx.lineTo(b.x - rx, b.y);
       ctx.ellipse(b.x, b.y, rx, ry, 0, Math.PI, 0, true);
       ctx.lineTo(c.x + rx, c.y);
       ctx.closePath();
-      ctx.fillStyle = shade(p.color, -32);
-      ctx.fill();
+      if (cylSide) {
+        ctx.save();
+        ctx.clip();
+        ctx.drawImage(cylSide, b.x - rx, c.y, rx * 2, b.y + ry - c.y);
+        ctx.restore();
+        ctx.fillStyle = 'rgba(0,0,0,0.14)';
+        ctx.fill();
+      } else {
+        ctx.fillStyle = shade(p.color, -32);
+        ctx.fill();
+      }
+      // 顶面
       ctx.beginPath();
       ctx.ellipse(c.x, c.y, rx, ry, 0, 0, TAU);
-      ctx.fillStyle = p.color;
-      ctx.fill();
+      if (cylTop) {
+        ctx.save();
+        ctx.clip();
+        ctx.drawImage(cylTop, c.x - rx, c.y - ry, rx * 2, ry * 2);
+        ctx.restore();
+      } else {
+        ctx.fillStyle = p.color;
+        ctx.fill();
+      }
     }
   }
 
@@ -333,24 +433,36 @@
     ctx.translate(s.x, s.y);
     if (player.rot) ctx.rotate(player.rot);
     ctx.scale(1 + 0.25 * sq, 1 - 0.3 * sq);
-    // 身体
-    ctx.beginPath();
-    ctx.moveTo(-10, -26);
-    ctx.lineTo(-10, 0);
-    ctx.ellipse(0, 0, 10, 5.5, 0, Math.PI, 0, true);
-    ctx.lineTo(10, -26);
-    ctx.closePath();
-    ctx.fillStyle = '#47425f';
-    ctx.fill();
-    ctx.beginPath();
-    ctx.ellipse(0, -26, 10, 5.5, 0, 0, TAU);
-    ctx.fillStyle = '#575073';
-    ctx.fill();
-    // 头
-    ctx.beginPath();
-    ctx.arc(0, -26 - 8, 9.5, 0, TAU);
-    ctx.fillStyle = '#f4f1ea';
-    ctx.fill();
+    var img = IMGS.player;
+    if (img) {
+      // 图片小人：底部与平台对齐，显示高度约 46 世界单位
+      var ph = 46;
+      var pw = ph * img.width / img.height;
+      ctx.drawImage(img, -pw / 2, -ph, pw, ph);
+    } else {
+      // 内置矢量小人：身体 + 头 + 眼睛
+      ctx.beginPath();
+      ctx.moveTo(-10, -26);
+      ctx.lineTo(-10, 0);
+      ctx.ellipse(0, 0, 10, 5.5, 0, Math.PI, 0, true);
+      ctx.lineTo(10, -26);
+      ctx.closePath();
+      ctx.fillStyle = '#47425f';
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(0, -26, 10, 5.5, 0, 0, TAU);
+      ctx.fillStyle = '#575073';
+      ctx.fill();
+      // 头
+      ctx.beginPath();
+      ctx.arc(0, -26 - 8, 9.5, 0, TAU);
+      ctx.fillStyle = '#f4f1ea';
+      ctx.fill();
+      // 眼睛
+      ctx.fillStyle = '#47425f';
+      ctx.beginPath(); ctx.arc(-3.2, -35.5, 1.6, 0, TAU); ctx.fill();
+      ctx.beginPath(); ctx.arc(3.2, -35.5, 1.6, 0, TAU); ctx.fill();
+    }
     ctx.restore();
   }
 
@@ -399,6 +511,7 @@
     power = 0;
     powerBarEl.style.opacity = '1';
     startChargeTone();
+    buzz(10);
   }
 
   function onRelease() {
@@ -423,7 +536,7 @@
   function doJump() {
     var cur = platforms[curIdx];
     var dir = DIRS[(step - 1) % 2]; // 与最近生成的下一个平台同方向
-    var dist = MIN_JUMP + power * (MAX_JUMP - MIN_JUMP);
+    var dist = (MIN_JUMP + power * (MAX_JUMP - MIN_JUMP)) * SCALE;
     var landX = player.x + dir.x * dist;
     var landY = player.y + dir.y * dist;
 
@@ -466,6 +579,7 @@
       camTarget.x = (platforms[curIdx].x + platforms[curIdx + 1].x) / 2;
       camTarget.y = (platforms[curIdx].y + platforms[curIdx + 1].y) / 2;
       tone(centered ? 880 : 660, 0.1, 'sine', 0.1);
+      buzz(centered ? 30 : 15);
       state = STATE.IDLE;
     } else if (jump.outcome === 'current') {
       player.z = cur.h;
@@ -476,6 +590,7 @@
       fall = { vz: 0, dirX: jump.dx, dirY: jump.dy, speed: jump.dist / jump.dur * 0.35, quizShown: false };
       state = STATE.FALLING;
       tone(180, 0.3, 'sawtooth', 0.08);
+      buzz(60);
     }
     jump = null;
   }
@@ -487,6 +602,7 @@
       bestEl.textContent = '最高 ' + best;
       try { localStorage.setItem('ttt_best', String(best)); } catch (e) {}
     }
+    applyShare(); // 分享文案同步最新分数
   }
 
   /* ============================================================
@@ -535,14 +651,18 @@
       for (var k = 0; k < btns.length; k++) btns[k].disabled = true;
       tone(880, 0.15, 'sine', 0.12);
       setTimeout(function () { tone(1174, 0.2, 'sine', 0.12); }, 130);
+      buzz(20);
       setTimeout(revive, 700);
     } else {
       btn.classList.add('wrong');
-      btn.disabled = true;
-      quizHint.textContent = '💡 提示：' + q.hint + '（请重新作答）';
+      var wrongBtns = quizOpts.querySelectorAll('.opt');
+      for (var w = 0; w < wrongBtns.length; w++) wrongBtns[w].disabled = true;
+      wrongBtns[q.answer].classList.add('right'); // 标出正确答案
+      quizHint.textContent = '💡 提示：' + q.hint;
       quizHint.classList.remove('hidden');
       restartBtn.classList.remove('hidden');
       tone(196, 0.25, 'square', 0.08);
+      buzz(80);
     }
   }
 
@@ -559,6 +679,74 @@
     quizMask.classList.add('hidden');
     resetGame();
   });
+
+  /* ============================================================
+   * 微信分享：分享给好友 / 转发朋友圈
+   * 分享图标 SHARE_IMG 需替换为完整可访问的图片 URL（建议 300x300）
+   * ============================================================ */
+  var SHARE_LINK = window.location.href.split('#')[0];
+  var SHARE_IMG = ''; // TODO: 填分享卡片图标 URL，如 'https://example.com/share-icon.png'
+
+  function shareData() {
+    return {
+      title: '健康跳一跳 · 答题复活版',
+      desc: score > 0 ? '我已跳到 ' + score + ' 分，答对医学题就能复活，你能超过我吗？'
+                      : '按住蓄力跳一跳，答对医学题还能原地复活！',
+      link: SHARE_LINK,
+      imgUrl: SHARE_IMG
+    };
+  }
+
+  function applyShare() {
+    if (!window.wx) return;
+    var s = shareData();
+    try {
+      // 新版接口（微信 7.0+）
+      if (wx.updateAppMessageShareData) wx.updateAppMessageShareData(s);
+      if (wx.updateTimelineShareData) {
+        wx.updateTimelineShareData({ title: s.title + '｜' + s.desc, link: s.link, imgUrl: s.imgUrl });
+      }
+      // 旧版接口（兼容老微信）
+      if (wx.onMenuShareAppMessage) wx.onMenuShareAppMessage(s);
+      if (wx.onMenuShareTimeline) {
+        wx.onMenuShareTimeline({ title: s.title + '｜' + s.desc, link: s.link, imgUrl: s.imgUrl });
+      }
+    } catch (e) {}
+  }
+
+  function initWxShare() {
+    // 只在微信内置浏览器中初始化，普通浏览器直接跳过
+    if (!/MicroMessenger/i.test(navigator.userAgent)) return;
+    var script = document.createElement('script');
+    script.src = 'https://res.wx.qq.com/open/js/jweixin-1.3.2.js';
+    script.onload = function () {
+      fetch('https://garena.sherkong.com/api/wxconfig', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: 'url=' + encodeURIComponent(SHARE_LINK)
+      })
+        .then(function (r) { return r.json(); })
+        .then(function (res) {
+          var cfg = res && res.data ? res.data : res;
+          if (!cfg || !cfg.appId || !window.wx) return;
+          wx.config({
+            debug: false,
+            appId: cfg.appId,
+            timestamp: cfg.timestamp,
+            nonceStr: cfg.nonceStr,
+            signature: cfg.signature,
+            jsApiList: [
+              'updateAppMessageShareData', 'updateTimelineShareData',
+              'onMenuShareAppMessage', 'onMenuShareTimeline'
+            ]
+          });
+          wx.ready(applyShare);
+        })
+        .catch(function () {});
+    };
+    document.head.appendChild(script);
+  }
+  initWxShare();
 
   /* ============================================================
    * 初始化 / 重置
