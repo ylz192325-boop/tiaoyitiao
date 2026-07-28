@@ -162,6 +162,7 @@
    *   boxSide  方块平台侧面（药箱身）
    *   cylTop   圆柱平台顶面（药罐盖）
    *   cylSide  圆柱平台侧面（药瓶身）
+   *   bg       整页底图（医院主题），留空则使用内置渐变
    * 也可以在浏览器控制台运行时替换：
    *   setTTTAsset('boxSide', 'assets/my-side.png')
    * ============================================================ */
@@ -170,7 +171,8 @@
     boxTop: 'assets/box-top.png',
     boxSide: 'assets/box-side.png',
     cylTop: 'assets/cylinder-top.jpg',
-    cylSide: 'assets/cylinder-side.jpg'
+    cylSide: 'assets/cylinder-side.jpg',
+    bg: 'assets/bg.jpg'
   };
   var IMGS = {};
   function loadAsset(key, url) {
@@ -823,11 +825,19 @@
     }
 
     // ---------- 渲染 ----------
-    var bg = ctx.createLinearGradient(0, 0, 0, H);
-    bg.addColorStop(0, '#e6ecf4');
-    bg.addColorStop(1, '#f7fafc');
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, W, H);
+    var bgImg = IMGS.bg;
+    if (bgImg) {
+      // 整页底图：cover 铺满，居中裁切
+      var bs = Math.max(W / bgImg.width, H / bgImg.height);
+      var bw = bgImg.width * bs, bh = bgImg.height * bs;
+      ctx.drawImage(bgImg, (W - bw) / 2, (H - bh) / 2, bw, bh);
+    } else {
+      var bg = ctx.createLinearGradient(0, 0, 0, H);
+      bg.addColorStop(0, '#e6ecf4');
+      bg.addColorStop(1, '#f7fafc');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, W, H);
+    }
 
     var order = platforms.slice().sort(function (a, b) { return (a.x + a.y) - (b.x + b.y); });
     for (var i = 0; i < order.length; i++) {
