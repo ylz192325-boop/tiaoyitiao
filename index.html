@@ -163,8 +163,11 @@
    *   cylTop   圆柱平台顶面（药罐盖）
    *   cylSide  圆柱平台侧面（药瓶身）
    *   bg       整页底图（医院主题），留空则使用内置渐变
-   * 也可以在浏览器控制台运行时替换：
-   *   setTTTAsset('boxSide', 'assets/my-side.png')
+   * 三种配置方式（优先级 3 > 2 > 1）：
+   *   1. 直接改下方 ASSETS 默认值
+   *   2. 浏览器控制台运行时替换：setTTTAsset('bg', 'assets/my-bg.jpg')
+   *   3. URL 参数临时覆盖（不改代码，分享链接也能带）：
+   *      index.html?bg=assets/bg2.jpg&player=assets/doctor.png
    * ============================================================ */
   var ASSETS = {
     player: 'assets/player.png',
@@ -182,6 +185,16 @@
     img.onerror = function () { delete IMGS[key]; };
     img.src = url;
   }
+  // URL 参数覆盖：?bg=xxx&player=xxx...（仅 ASSETS 里已有的 key 生效）
+  (function () {
+    try {
+      var qs = new URLSearchParams(window.location.search);
+      Object.keys(ASSETS).forEach(function (key) {
+        var v = qs.get(key);
+        if (v !== null) ASSETS[key] = v;
+      });
+    } catch (e) {}
+  })();
   Object.keys(ASSETS).forEach(function (key) { loadAsset(key, ASSETS[key]); });
   window.setTTTAsset = function (key, url) {
     if (key in ASSETS) { ASSETS[key] = url; loadAsset(key, url); }
