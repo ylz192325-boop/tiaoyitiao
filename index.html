@@ -696,10 +696,11 @@
 
   /* ============================================================
    * 微信分享：分享给好友 / 转发朋友圈
-   * 分享图标 SHARE_IMG 需替换为完整可访问的图片 URL（建议 300x300）
+   * 分享图标 SHARE_IMG 为完整可访问的图片 URL（建议 300x300），
+   * 默认按当前部署地址解析 assets/share-icon.png，也可改为固定 CDN 地址。
    * ============================================================ */
   var SHARE_LINK = window.location.href.split('#')[0];
-  var SHARE_IMG = ''; // TODO: 填分享卡片图标 URL，如 'https://example.com/share-icon.png'
+  var SHARE_IMG = new URL('assets/share-icon.png', window.location.href).href;
 
   function shareData() {
     return {
