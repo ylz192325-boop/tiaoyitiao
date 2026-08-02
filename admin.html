@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#eef2f7">
+<link rel="icon" type="image/png" href="assets/box-top.png">
+<title>医院跳一跳管理后台原型</title>
+<style>
+  * { box-sizing: border-box; }
+  :root {
+    --bg: #edf3f8;
+    --bg-2: #f7fafc;
+    --shell: #0f2433;
+    --shell-2: #163448;
+    --panel: rgba(255,255,255,.94);
+    --panel-solid: #ffffff;
+    --text: #1f2d3d;
+    --muted: #708095;
+    --line: #dfe7ef;
+    --line-soft: rgba(223,231,239,.68);
+    --primary: #2b7a78;
+    --primary-2: #3aafa9;
+    --primary-soft: #e7f5f4;
+    --green: #2f9e44;
+    --red: #d9480f;
+    --yellow: #f08c00;
+    --blue: #1971c2;
+    --purple: #6741d9;
+    --radius: 18px;
+    --radius-sm: 12px;
+    --shadow: 0 20px 60px rgba(28, 52, 78, .10);
+    --shadow-soft: 0 10px 30px rgba(28, 52, 78, .08);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0c1822;
+      --bg-2: #102231;
+      --shell: #07131c;
+      --shell-2: #0f2636;
+      --panel: rgba(18,34,48,.92);
+      --panel-solid: #122230;
+      --text: #e8f0f7;
+      --muted: #9cafc0;
+      --line: #294054;
+      --line-soft: rgba(41,64,84,.7);
+      --primary-soft: rgba(58,175,169,.14);
+      --shadow: 0 20px 60px rgba(0,0,0,.32);
+      --shadow-soft: 0 10px 30px rgba(0,0,0,.24);
+    }
+  }
+  html, body { min-height: 100%; margin: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
+    color: var(--text);
+    background:
+      radial-gradient(circle at 24% 6%, rgba(58,175,169,.18), transparent 34%),
+      radial-gradient(circle at 88% 0%, rgba(25,113,194,.12), transparent 30%),
+      linear-gradient(135deg, var(--bg-2), var(--bg));
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    opacity: .34;
+    background-image: linear-gradient(rgba(31,45,61,.045) 1px, transparent 1px), linear-gradient(90deg, rgba(31,45,61,.045) 1px, transparent 1px);
+    background-size: 28px 28px;
+    mask-image: linear-gradient(to bottom, rgba(0,0,0,.75), transparent 80%);
+  }
+  button, input, select, textarea { font: inherit; }
+  button { cursor: pointer; }
+  .app { min-height: 100vh; display: grid; grid-template-columns: 268px minmax(0, 1fr); position: relative; }
+  .sidebar { position: sticky; top: 0; height: 100vh; padding: 22px 14px; background: linear-gradient(180deg, var(--shell), var(--shell-2)); border-right: 1px solid rgba(255,255,255,.08); overflow-y: auto; box-shadow: 18px 0 60px rgba(10, 28, 44, .20); }
+  .brand { display: flex; gap: 12px; align-items: center; padding: 8px 10px 22px; color: #fff; }
+  .logo { width: 42px; height: 42px; display: grid; place-items: center; border-radius: 15px; background: linear-gradient(135deg, var(--primary-2), #a7f3d0); color: #092436; font-weight: 900; box-shadow: 0 14px 34px rgba(58,175,169,.28); }
+  .brand h1 { margin: 0; font-size: 17px; line-height: 1.2; letter-spacing: .02em; }
+  .brand p { margin: 4px 0 0; color: rgba(232,240,247,.62); font-size: 12px; }
+  .nav { display: grid; gap: 6px; }
+  .nav button { width: 100%; display: flex; align-items: center; gap: 11px; padding: 11px 12px; border: 1px solid transparent; border-radius: 14px; background: transparent; color: rgba(232,240,247,.70); text-align: left; transition: background .18s ease, color .18s ease, border-color .18s ease, transform .18s ease; }
+  .nav button:hover { background: rgba(255,255,255,.07); color: #fff; }
+  .nav button:active, .btn:active { transform: translateY(1px) scale(.99); }
+  .nav button.active { background: rgba(58,175,169,.18); border-color: rgba(58,175,169,.28); color: #fff; box-shadow: inset 3px 0 0 var(--primary-2); font-weight: 800; }
+  .nav .icon { width: 26px; height: 26px; display: grid; place-items: center; border-radius: 10px; background: rgba(255,255,255,.08); }
+  .nav-img { width: 16px; height: 16px; display: block; filter: invert(91%) sepia(11%) saturate(729%) hue-rotate(119deg) brightness(108%) contrast(103%); opacity: .92; }
+  .nav button.active .icon { background: var(--primary-2); }
+  .nav button.active .nav-img { filter: invert(10%) sepia(34%) saturate(1130%) hue-rotate(156deg) brightness(95%) contrast(95%); opacity: 1; }
+  .main { min-width: 0; padding: 24px 28px 44px; position: relative; }
+  .topbar { min-height: 74px; display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 22px; padding: 16px 18px; background: var(--panel); border: 1px solid var(--line-soft); border-radius: calc(var(--radius) + 6px); box-shadow: var(--shadow-soft); backdrop-filter: blur(18px); }
+  .crumb h2 { margin: 0; font-size: clamp(22px, 2.2vw, 30px); letter-spacing: -.03em; }
+  .crumb p { margin: 6px 0 0; color: var(--muted); font-size: 13px; }
+  .admin-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .pill, .tag { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 5px 10px; border-radius: 999px; font-size: 12px; font-weight: 800; background: color-mix(in srgb, var(--line) 42%, transparent); color: var(--muted); white-space: nowrap; border: 1px solid var(--line-soft); }
+  .pill.live { background: var(--primary-soft); color: var(--primary); border-color: rgba(58,175,169,.24); }
+  .pill.frozen { background: rgba(103,65,217,.12); color: var(--purple); border-color: rgba(103,65,217,.20); }
+  .btn { border: 0; border-radius: var(--radius-sm); padding: 9px 13px; background: #142838; color: #fff; font-weight: 800; box-shadow: 0 10px 22px rgba(15,36,51,.16); transition: transform .16s ease, box-shadow .16s ease, background .16s ease; white-space: nowrap; }
+  .btn:hover { transform: translateY(-1px); box-shadow: 0 14px 28px rgba(15,36,51,.20); }
+  .btn.secondary { color: var(--text); background: var(--panel-solid); border: 1px solid var(--line); box-shadow: none; }
+  .btn.primary { background: linear-gradient(135deg, var(--primary), var(--primary-2)); color: #fff; }
+  .btn.danger { background: var(--red); color: #fff; }
+  .btn.small { padding: 6px 10px; border-radius: 10px; font-size: 12px; }
+  .grid { display: grid; gap: 16px; }
+  .cards { grid-template-columns: repeat(6, minmax(140px, 1fr)); }
+  .card { background: var(--panel); border: 1px solid var(--line-soft); border-radius: var(--radius); box-shadow: var(--shadow); backdrop-filter: blur(16px); }
+  .stat { padding: 18px; position: relative; overflow: hidden; }
+  .stat::after { content: ""; position: absolute; right: -20px; top: -24px; width: 78px; height: 78px; border-radius: 999px; background: rgba(58,175,169,.10); }
+  .stat .label { color: var(--muted); font-size: 12px; font-weight: 800; }
+  .stat .value { margin-top: 8px; font-size: 28px; font-weight: 900; letter-spacing: -.04em; }
+  .stat .hint { margin-top: 5px; color: var(--muted); font-size: 12px; }
+  .section { padding: 18px; }
+  .section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+  .section-head h3 { margin: 0; font-size: 17px; letter-spacing: -.02em; }
+  .toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; margin-bottom: 14px; padding: 12px; border-radius: 16px; background: color-mix(in srgb, var(--panel-solid) 82%, transparent); border: 1px solid var(--line-soft); }
+  .filters, .actions { display: flex; flex-wrap: wrap; gap: 9px; align-items: center; }
+  input, select, textarea { border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 9px 11px; background: var(--panel-solid); color: var(--text); outline: none; }
+  input::placeholder, textarea::placeholder { color: color-mix(in srgb, var(--muted) 70%, transparent); }
+  input:focus, select:focus, textarea:focus { border-color: var(--primary-2); box-shadow: 0 0 0 4px rgba(58,175,169,.14); }
+  .search { min-width: 260px; }
+  .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 16px; background: var(--panel-solid); box-shadow: inset 0 1px 0 rgba(255,255,255,.35); }
+  table { width: 100%; min-width: 900px; border-collapse: collapse; }
+  th, td { padding: 13px 14px; border-bottom: 1px solid var(--line-soft); text-align: left; font-size: 13px; vertical-align: middle; }
+  th { color: var(--muted); background: color-mix(in srgb, var(--bg-2) 80%, var(--panel-solid)); font-size: 12px; font-weight: 900; letter-spacing: .02em; }
+  tbody tr { transition: background .16s ease; }
+  tbody tr:hover { background: color-mix(in srgb, var(--primary-soft) 36%, transparent); }
+  tr:last-child td { border-bottom: 0; }
+  .truncate { max-width: 300px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .status-active, .status-enabled, .status-published, .status-approved, .risk-none, .ok { color: var(--green); background: rgba(47,158,68,.11); border-color: rgba(47,158,68,.18); }
+  .status-disabled, .status-rejected, .status-invalid, .risk-high, .risk-critical, .bad { color: var(--red); background: rgba(217,72,15,.11); border-color: rgba(217,72,15,.18); }
+  .status-pending, .status-open, .status-draft, .risk-medium, .warn { color: var(--yellow); background: rgba(240,140,0,.12); border-color: rgba(240,140,0,.20); }
+  .risk-low, .status-completed, .info { color: var(--blue); background: rgba(25,113,194,.11); border-color: rgba(25,113,194,.18); }
+  .risk-none, .risk-low, .risk-medium, .risk-high, .risk-critical, .status-active, .status-disabled, .status-enabled, .status-published, .status-approved, .status-rejected, .status-invalid, .status-pending, .status-open, .status-draft, .status-completed { display: inline-flex; padding: 4px 8px; border-radius: 999px; font-size: 12px; font-weight: 900; white-space: nowrap; border: 1px solid; }
+  .split { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(320px, .9fr); gap: 16px; }
+  .todo-list { display: grid; gap: 10px; }
+  .todo { display: flex; justify-content: space-between; gap: 12px; padding: 13px; border-radius: 15px; background: color-mix(in srgb, var(--panel-solid) 72%, var(--primary-soft)); border: 1px solid var(--line-soft); }
+  .drawer-mask { position: fixed; inset: 0; z-index: 20; display: none; background: rgba(8, 18, 27, .42); backdrop-filter: blur(5px); }
+  .drawer-mask.show { display: block; }
+  .drawer { position: absolute; top: 0; right: 0; width: min(660px, 100%); height: 100%; background: var(--panel-solid); box-shadow: -24px 0 70px rgba(8, 18, 27, .30); display: flex; flex-direction: column; }
+  .drawer-head { padding: 20px 24px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; }
+  .drawer-head h3 { margin: 0; letter-spacing: -.02em; }
+  .drawer-body { padding: 20px 24px; overflow-y: auto; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .field { display: grid; gap: 7px; }
+  .field.full { grid-column: 1 / -1; }
+  label { color: var(--muted); font-size: 12px; font-weight: 900; }
+  textarea { min-height: 96px; resize: vertical; }
+  .drawer-foot { padding: 15px 24px; border-top: 1px solid var(--line); display: flex; justify-content: flex-end; gap: 10px; background: color-mix(in srgb, var(--bg-2) 68%, var(--panel-solid)); }
+  .rich-toolbar { display: flex; flex-wrap: wrap; gap: 7px; padding: 10px; border: 1px solid var(--line); border-bottom: 0; border-radius: 14px 14px 0 0; background: color-mix(in srgb, var(--bg-2) 78%, var(--panel-solid)); }
+  .rich-editor { min-height: 190px; padding: 15px; border: 1px solid var(--line); border-radius: 0 0 14px 14px; background: var(--panel-solid); line-height: 1.7; }
+  .preview { margin-top: 12px; padding: 13px; border-radius: 14px; background: var(--primary-soft); border: 1px dashed rgba(58,175,169,.36); color: var(--text); }
+  .settings-grid { display: grid; grid-template-columns: repeat(2, minmax(220px, 1fr)); gap: 14px; }
+  .toast { position: fixed; left: 50%; bottom: 24px; z-index: 40; transform: translateX(-50%) translateY(20px); opacity: 0; padding: 12px 18px; border-radius: 999px; background: #102536; color: #fff; box-shadow: 0 16px 38px rgba(0,0,0,.28); transition: opacity .2s ease, transform .2s ease; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .empty { padding: 34px; color: var(--muted); text-align: center; }
+  .asset-thumb { width: 78px; height: 56px; border-radius: 14px; object-fit: cover; background: linear-gradient(135deg, var(--bg-2), var(--line)); border: 1px solid var(--line); box-shadow: var(--shadow-soft); }
+  .asset-thumb.contain { object-fit: contain; padding: 6px; background: var(--panel-solid); }
+  .asset-cards { display: grid; grid-template-columns: repeat(3, minmax(220px, 1fr)); gap: 14px; margin-bottom: 16px; }
+  .asset-card { padding: 14px; border: 1px solid var(--line-soft); border-radius: var(--radius); background: linear-gradient(180deg, var(--panel-solid), color-mix(in srgb, var(--bg-2) 64%, var(--panel-solid))); display: grid; gap: 11px; box-shadow: var(--shadow-soft); }
+  .asset-card-head { display: flex; gap: 12px; align-items: center; }
+  .asset-card h4 { margin: 0; font-size: 14px; }
+  .asset-card p { margin: 4px 0 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+  .asset-path { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 12px; color: var(--muted); word-break: break-all; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+  @media (max-width: 1100px) {
+    .app { grid-template-columns: 1fr; }
+    .sidebar { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+    .nav { grid-template-columns: repeat(5, minmax(130px, 1fr)); overflow-x: auto; }
+    .cards { grid-template-columns: repeat(2, minmax(140px, 1fr)); }
+    .asset-cards { grid-template-columns: repeat(2, minmax(220px, 1fr)); }
+    .split { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 720px) {
+    .main { padding: 16px; }
+    .topbar { align-items: flex-start; flex-direction: column; }
+    .cards, .settings-grid, .form-grid, .asset-cards { grid-template-columns: 1fr; }
+    .search { min-width: 100%; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo">跳</div>
+      <div><h1>医院跳一跳</h1><p>后台原型</p></div>
+    </div>
+    <nav class="nav" id="nav"></nav>
+  </aside>
+  <main class="main">
+    <header class="topbar">
+      <div class="crumb"><h2 id="pageTitle"></h2><p id="pageDesc"></p></div>
+      <div class="admin-actions">
+        <span class="pill live" id="leaderboardMode">实时榜单</span>
+        <span class="pill">管理员 admin</span>
+        <button class="btn secondary small" data-action="mock-login">退出演示</button>
+      </div>
+    </header>
+    <div id="content"></div>
+  </main>
+</div>
+<div class="drawer-mask" id="drawerMask">
+  <section class="drawer">
+    <div class="drawer-head"><h3 id="drawerTitle"></h3><button class="btn secondary small" data-action="close-drawer">关闭</button></div>
+    <div class="drawer-body" id="drawerBody"></div>
+    <div class="drawer-foot" id="drawerFoot"></div>
+  </section>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+(function () {
+  'use strict';
+
+  var modules = [
+    ['dashboard', 'grid', '概览', '运营总览、待办和关键状态'],
+    ['leaderboard', 'bar-chart-3', '排行榜', '实时榜、人工审核与冻结'],
+    ['sessions', 'gamepad-2', '游戏记录', '游戏局、分数、事件和人工审核'],
+    ['users', 'users', '用户管理', '用户状态、风险等级和最高分'],
+    ['questions', 'circle-help', '题库管理', '题目列表、表单、Excel 导入导出'],
+    ['assets', 'image', '素材资源', '小人、平台、圆柱和背景素材上传管理'],
+    ['answers', 'clipboard-list', '答题记录', '失败后答题记录和题目快照'],
+    ['content', 'file-text', '内容管理', '活动规则、隐私政策和富文本版本'],
+    ['settings', 'settings', '系统设置', '活动时间、榜单和防作弊开关'],
+    ['risk', 'shield-alert', '防作弊', '风险事件、规则配置和审核'],
+    ['logs', 'scroll-text', '操作日志', '后台关键操作审计']
+  ];
+
+  var data = {
+    users: [
+      { id: 'U001', openid: 'oH5wx_87ab91c2d0', displayCode: 'A8F3', highestScore: 126, session: 'GS1024', playCount: 18, riskLevel: 'none', status: 'active', lastLogin: '2026-08-02 09:41', remark: '正常用户' },
+      { id: 'U002', openid: 'oH5wx_49fe21aa39', displayCode: '19C2', highestScore: 188, session: 'GS1033', playCount: 54, riskLevel: 'high', status: 'active', lastLogin: '2026-08-02 10:03', remark: '高分增长异常，待复核' },
+      { id: 'U003', openid: 'oH5wx_11bd70ee72', displayCode: '7D20', highestScore: 92, session: 'GS1008', playCount: 9, riskLevel: 'low', status: 'active', lastLogin: '2026-08-01 18:22', remark: '' },
+      { id: 'U004', openid: 'oH5wx_92ca81ff41', displayCode: 'E51B', highestScore: 0, session: '-', playCount: 0, riskLevel: 'critical', status: 'disabled', lastLogin: '2026-08-02 08:19', remark: '接口频率异常，已禁用' }
+    ],
+    questions: [
+      { id: 'Q001', question: '正常成人安静状态下的心率范围是？', optionA: '40～60 次/分', optionB: '60～100 次/分', optionC: '100～140 次/分', optionD: '越快越好', correctAnswer: 'B', explanation: '成人安静心率通常为 60～100 次/分。', status: 'enabled', sortOrder: 10, batch: 'B20260801', updatedAt: '2026-08-02 09:20' },
+      { id: 'Q002', question: '我国急救电话号码是？', optionA: '110', optionB: '119', optionC: '120', optionD: '12345', correctAnswer: 'C', explanation: '120 是急救电话。', status: 'enabled', sortOrder: 20, batch: 'B20260801', updatedAt: '2026-08-02 09:22' },
+      { id: 'Q003', question: '世界手卫生日是每年的？', optionA: '3 月 12 日', optionB: '5 月 5 日', optionC: '8 月 19 日', optionD: '12 月 1 日', correctAnswer: 'B', explanation: '5 月 5 日是世界手卫生日。', status: 'disabled', sortOrder: 30, batch: '手工', updatedAt: '2026-08-01 16:12' }
+    ],
+    imports: [
+      { id: 'B20260801', filename: '健康科普题库.xlsx', total: 60, success: 58, failed: 2, status: 'completed', createdBy: 'admin', createdAt: '2026-08-02 09:18' },
+      { id: 'B20260731', filename: '院感知识题库.xlsx', total: 32, success: 32, failed: 0, status: 'completed', createdBy: 'admin', createdAt: '2026-07-31 18:06' }
+    ],
+    sessions: [
+      { id: 'GS1033', user: 'U002', score: 188, answers: '7 / 6 / 1', status: 'suspicious', endReason: 'risk', riskLevel: 'high', reviewStatus: 'pending', startedAt: '2026-08-02 10:05', endedAt: '2026-08-02 10:08', events: '分数增长速度异常；事件序号连续' },
+      { id: 'GS1024', user: 'U001', score: 126, answers: '5 / 4 / 1', status: 'completed', endReason: 'wrong_answer', riskLevel: 'none', reviewStatus: 'approved', startedAt: '2026-08-02 09:43', endedAt: '2026-08-02 09:48', events: '正常完成，答错结束' },
+      { id: 'GS1008', user: 'U003', score: 92, answers: '3 / 2 / 1', status: 'completed', endReason: 'wrong_answer', riskLevel: 'low', reviewStatus: 'approved', startedAt: '2026-08-01 18:30', endedAt: '2026-08-01 18:33', events: '轻微频率波动' }
+    ],
+    answers: [
+      { id: 'A8801', session: 'GS1024', user: 'U001', question: 'Q001', title: '正常成人安静状态下的心率范围是？', selected: 'B', correct: 'B', isCorrect: true, scoreBefore: 42, scoreAfter: 42, answeredAt: '2026-08-02 09:45' },
+      { id: 'A8802', session: 'GS1024', user: 'U001', question: 'Q002', title: '我国急救电话号码是？', selected: 'A', correct: 'C', isCorrect: false, scoreBefore: 126, scoreAfter: 126, answeredAt: '2026-08-02 09:48' },
+      { id: 'A8811', session: 'GS1033', user: 'U002', question: 'Q003', title: '世界手卫生日是每年的？', selected: 'B', correct: 'B', isCorrect: true, scoreBefore: 188, scoreAfter: 188, answeredAt: '2026-08-02 10:08' }
+    ],
+    content: [
+      { id: 'C001', type: 'activity_rule', title: '活动规则', status: 'published', version: 3, publishedAt: '2026-08-02 09:00', html: '<h2>活动规则</h2><p>先跳一跳，失败后答题；答对继续，答错结束。</p>' },
+      { id: 'C002', type: 'privacy_policy', title: '隐私政策', status: 'published', version: 2, publishedAt: '2026-08-02 09:05', html: '<h2>隐私政策</h2><p>本活动收集 openid、游戏行为和风控数据。</p>' },
+      { id: 'C003', type: 'activity_rule', title: '活动规则草稿', status: 'draft', version: 4, publishedAt: '-', html: '<p>新增排行榜冻结说明。</p>' }
+    ],
+    settings: { activityTitle: '医院跳一跳', startTime: '2026-08-01T00:00', endTime: '2026-08-31T23:59', leaderboardLimit: 100, showRealtimeLeaderboard: true, showFrozenLeaderboard: false, antiCheatEnabled: true },
+    assets: [
+      { id: 'AS001', key: 'player', name: '小人（护士）', description: '透明底 PNG，建议宽高比约 1:2，图片底部为脚。', path: 'assets/player.png', type: 'png', size: '128 KB', updatedAt: '2026-08-02 09:10', status: 'enabled', fit: 'contain' },
+      { id: 'AS002', key: 'boxTop', name: '方块平台顶面（药箱盖）', description: '用于方块平台顶面贴图。', path: 'assets/box-top.png', type: 'png', size: '64 KB', updatedAt: '2026-08-02 09:11', status: 'enabled', fit: 'cover' },
+      { id: 'AS003', key: 'boxSide', name: '方块平台侧面（药箱身）', description: '用于方块平台侧面贴图。', path: 'assets/box-side.png', type: 'png', size: '72 KB', updatedAt: '2026-08-02 09:11', status: 'enabled', fit: 'cover' },
+      { id: 'AS004', key: 'cylTop', name: '圆柱平台顶面（药罐盖）', description: '用于圆柱平台顶面贴图。', path: 'assets/cylinder-top.jpg', type: 'jpg', size: '83 KB', updatedAt: '2026-08-02 09:12', status: 'enabled', fit: 'cover' },
+      { id: 'AS005', key: 'cylSide', name: '圆柱平台侧面（药瓶身）', description: '用于圆柱平台侧面贴图。', path: 'assets/cylinder-side.jpg', type: 'jpg', size: '96 KB', updatedAt: '2026-08-02 09:12', status: 'enabled', fit: 'cover' },
+      { id: 'AS006', key: 'bg', name: '整页底图（医院主题）', description: '留空则使用内置渐变背景。', path: 'assets/bg.jpg', type: 'jpg', size: '420 KB', updatedAt: '2026-08-02 09:13', status: 'enabled', fit: 'cover' }
+    ],
+    risks: [
+      { id: 'R9001', user: 'U002', session: 'GS1033', ruleCode: 'SCORE_SPEED_HIGH', riskLevel: 'high', riskScore: 86, status: 'open', createdAt: '2026-08-02 10:08', evidence: '180 秒内分数达到 188，超过当前阈值；jump_success 事件间隔低于 180ms。' },
+      { id: 'R9002', user: 'U004', session: '-', ruleCode: 'API_RATE_LIMIT', riskLevel: 'critical', riskScore: 95, status: 'confirmed', createdAt: '2026-08-02 08:19', evidence: '60 秒内 280 次请求 /api/game-sessions。' },
+      { id: 'R9003', user: 'U003', session: 'GS1008', ruleCode: 'TIME_VARIANCE_LOW', riskLevel: 'low', riskScore: 24, status: 'ignored', createdAt: '2026-08-01 18:33', evidence: '跳跃间隔偏稳定，但未达到封禁阈值。' }
+    ],
+    riskRules: { scoreThreshold: 160, minDuration: 60, requestLimit: 120, signatureCheck: true, autoExcludeHighRisk: true },
+    freezes: [
+      { id: 'F001', name: '最终榜单预览', status: 'draft', total: 3, generatedBy: 'admin', frozenAt: '-', remark: '待审核高风险用户' }
+    ],
+    logs: [
+      { id: 'L001', admin: 'admin', action: '发布内容', targetType: 'content_pages', targetId: 'C001', ip: '192.168.1.8', createdAt: '2026-08-02 09:00', before: 'draft v2', after: 'published v3' },
+      { id: 'L002', admin: 'admin', action: '导入题库', targetType: 'questions', targetId: 'B20260801', ip: '192.168.1.8', createdAt: '2026-08-02 09:18', before: '-', after: 'success 58 failed 2' },
+      { id: 'L003', admin: 'admin', action: '确认风险', targetType: 'anti_cheat_events', targetId: 'R9002', ip: '192.168.1.8', createdAt: '2026-08-02 08:20', before: 'open', after: 'confirmed' }
+    ]
+  };
+
+  var state = { module: 'dashboard', keyword: '', status: '', drawer: null };
+  var navEl = document.getElementById('nav');
+  var contentEl = document.getElementById('content');
+  var pageTitleEl = document.getElementById('pageTitle');
+  var pageDescEl = document.getElementById('pageDesc');
+  var drawerMask = document.getElementById('drawerMask');
+  var drawerTitle = document.getElementById('drawerTitle');
+  var drawerBody = document.getElementById('drawerBody');
+  var drawerFoot = document.getElementById('drawerFoot');
+  var toastEl = document.getElementById('toast');
+
+  function esc(v) {
+    return String(v == null ? '' : v).replace(/[&<>"]/g, function (s) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[s]; });
+  }
+  function clsStatus(v) {
+    v = String(v || '').toLowerCase();
+    if (['active','enabled','published','approved','completed','open','draft','pending','disabled','rejected','invalid'].indexOf(v) >= 0) return 'status-' + v;
+    if (['none','low','medium','high','critical'].indexOf(v) >= 0) return 'risk-' + v;
+    return 'tag';
+  }
+  function badge(v) { return '<span class="' + clsStatus(v) + '">' + esc(v) + '</span>'; }
+  function toast(msg) { toastEl.textContent = msg; toastEl.classList.add('show'); setTimeout(function () { toastEl.classList.remove('show'); }, 1800); }
+  function setModule(key) { state.module = key; state.keyword = ''; state.status = ''; render(); }
+
+  function renderNav() {
+    navEl.innerHTML = modules.map(function (m) {
+      return '<button class="' + (state.module === m[0] ? 'active' : '') + '" data-module="' + m[0] + '"><span class="icon"><img class="nav-img" src="https://api.iconify.design/lucide:' + m[1] + '.svg" alt=""></span><span>' + m[2] + '</span></button>';
+    }).join('');
+  }
+  function currentModule() { return modules.filter(function (m) { return m[0] === state.module; })[0] || modules[0]; }
+  function render() {
+    renderNav();
+    var m = currentModule();
+    pageTitleEl.textContent = m[2];
+    pageDescEl.textContent = m[3];
+    document.getElementById('leaderboardMode').textContent = data.settings.showFrozenLeaderboard ? '冻结榜单' : '实时榜单';
+    document.getElementById('leaderboardMode').className = 'pill ' + (data.settings.showFrozenLeaderboard ? 'frozen' : 'live');
+    var fn = ({ dashboard: renderDashboard, users: renderUsers, questions: renderQuestions, sessions: renderSessions, answers: renderAnswers, content: renderContent, assets: renderAssets, settings: renderSettings, risk: renderRisk, leaderboard: renderLeaderboard, logs: renderLogs })[state.module];
+    contentEl.innerHTML = fn ? fn() : '';
+  }
+
+  function filterRows(rows, fields) {
+    var kw = state.keyword.trim().toLowerCase();
+    var st = state.status;
+    return rows.filter(function (r) {
+      var hitKw = !kw || fields.some(function (f) { return String(r[f] || '').toLowerCase().indexOf(kw) >= 0; });
+      var hitSt = !st || Object.keys(r).some(function (k) { return String(r[k]) === st; });
+      return hitKw && hitSt;
+    });
+  }
+  function toolbar(opts) {
+    opts = opts || {};
+    return '<div class="toolbar"><div class="filters"><input class="search" data-filter="keyword" placeholder="搜索 ID / openid / 关键词" value="' + esc(state.keyword) + '">' +
+      (opts.statuses ? '<select data-filter="status"><option value="">全部状态</option>' + opts.statuses.map(function (s) { return '<option ' + (state.status === s ? 'selected' : '') + ' value="' + s + '">' + s + '</option>'; }).join('') + '</select>' : '') +
+      '</div><div class="actions">' + (opts.actions || '') + '</div></div>';
+  }
+  function table(headers, rows) {
+    return '<div class="table-wrap"><table><thead><tr>' + headers.map(function (h) { return '<th>' + h + '</th>'; }).join('') + '</tr></thead><tbody>' + (rows.length ? rows.join('') : '<tr><td colspan="' + headers.length + '" class="empty">暂无数据</td></tr>') + '</tbody></table></div>';
+  }
+
+  function renderDashboard() {
+    var highest = Math.max.apply(null, data.users.map(function (u) { return u.highestScore; }));
+    var pendingRisk = data.risks.filter(function (r) { return r.status === 'open'; }).length;
+    var stats = [
+      ['总用户数', data.users.length, '+12% 较昨日'], ['今日游戏局', data.sessions.length, '含风险局 1 个'], ['待审核风险', pendingRisk, '需运营处理'],
+      ['榜单状态', data.settings.showFrozenLeaderboard ? '已冻结' : '实时', '可生成冻结快照'], ['最高分', highest, '来自 U002'], ['启用题目', data.questions.filter(function (q) { return q.status === 'enabled'; }).length, '支持 Excel 导入']
+    ];
+    return '<div class="grid cards">' + stats.map(function (s) { return '<div class="card stat"><div class="label">' + s[0] + '</div><div class="value">' + s[1] + '</div><div class="hint">' + s[2] + '</div></div>'; }).join('') + '</div>' +
+      '<div class="split" style="margin-top:16px"><div class="card section"><div class="section-head"><h3>待办事项</h3><button class="btn secondary small" data-module="risk">查看风险</button></div><div class="todo-list">' +
+      ['待审核游戏局 GS1033', '风险事件 R9001 待确认', '活动规则草稿 C003 未发布', '导入批次 B20260801 有 2 条失败'].map(function (t, i) { return '<div class="todo"><span>' + t + '</span>' + badge(i === 0 ? 'pending' : i === 1 ? 'open' : 'draft') + '</div>'; }).join('') +
+      '</div></div><div class="card section"><div class="section-head"><h3>后台配置完整度</h3></div><div class="todo-list">' +
+      ['系统设置已配置', '题库导入导出已规划', '素材资源已纳入上传管理', '富文本内容已发布', '排行榜冻结待执行', '复杂防作弊已启用'].map(function (t, i) { return '<div class="todo"><span>' + t + '</span>' + badge(i === 4 ? 'pending' : 'approved') + '</div>'; }).join('') + '</div></div></div>';
+  }
+
+  function renderUsers() {
+    var rows = filterRows(data.users, ['id','openid','displayCode','remark']).map(function (u) {
+      return '<tr><td>' + u.id + '</td><td class="truncate">' + u.openid + '</td><td>' + u.displayCode + '</td><td>' + u.highestScore + '</td><td>' + u.playCount + '</td><td>' + badge(u.riskLevel) + '</td><td>' + badge(u.status) + '</td><td>' + u.lastLogin + '</td><td><button class="btn secondary small" data-open="users" data-id="' + u.id + '">详情/编辑</button></td></tr>';
+    });
+    return '<div class="card section">' + toolbar({ statuses: ['active','disabled','none','low','medium','high','critical'] }) + table(['用户ID','openid','展示码','最高分','参与次数','风险','状态','最近登录','操作'], rows) + '</div>';
+  }
+  function renderQuestions() {
+    var actions = '<button class="btn primary small" data-open="questions" data-id="new">新增题目</button><button class="btn secondary small" data-action="download-template">下载模板</button><button class="btn secondary small" data-open="import" data-id="new">Excel 导入</button><button class="btn secondary small" data-action="export-questions">导出题库</button>';
+    var rows = filterRows(data.questions, ['id','question','correctAnswer','batch']).map(function (q) {
+      return '<tr><td>' + q.id + '</td><td class="truncate">' + esc(q.question) + '</td><td>' + q.correctAnswer + '</td><td>' + badge(q.status) + '</td><td>' + q.sortOrder + '</td><td>' + q.batch + '</td><td>' + q.updatedAt + '</td><td><button class="btn secondary small" data-open="questions" data-id="' + q.id + '">编辑</button></td></tr>';
+    });
+    var imports = '<h3 style="margin:18px 0 10px">导入批次</h3>' + table(['批次','文件名','总数','成功','失败','状态','操作人','时间'], data.imports.map(function (b) { return '<tr><td>' + b.id + '</td><td>' + b.filename + '</td><td>' + b.total + '</td><td>' + b.success + '</td><td>' + b.failed + '</td><td>' + badge(b.status) + '</td><td>' + b.createdBy + '</td><td>' + b.createdAt + '</td></tr>'; }));
+    return '<div class="card section">' + toolbar({ statuses: ['enabled','disabled'], actions: actions }) + table(['题目ID','题干','答案','状态','排序','导入批次','更新时间','操作'], rows) + imports + '</div>';
+  }
+  function renderSessions() {
+    var rows = filterRows(data.sessions, ['id','user','endReason','events']).map(function (s) {
+      return '<tr><td>' + s.id + '</td><td>' + s.user + '</td><td>' + s.score + '</td><td>' + s.answers + '</td><td>' + badge(s.status) + '</td><td>' + s.endReason + '</td><td>' + badge(s.riskLevel) + '</td><td>' + badge(s.reviewStatus) + '</td><td>' + s.startedAt + '</td><td><button class="btn secondary small" data-open="sessions" data-id="' + s.id + '">审核</button></td></tr>';
+    });
+    return '<div class="card section">' + toolbar({ statuses: ['completed','suspicious','invalid','pending','approved','rejected','none','low','high'] }) + table(['游戏局','用户','分数','答题/对/错','状态','结束原因','风险','审核','开始时间','操作'], rows) + '</div>';
+  }
+  function renderAnswers() {
+    var rows = filterRows(data.answers, ['id','session','user','title']).map(function (a) {
+      return '<tr><td>' + a.id + '</td><td>' + a.session + '</td><td>' + a.user + '</td><td class="truncate">' + esc(a.title) + '</td><td>' + a.selected + '</td><td>' + a.correct + '</td><td>' + badge(a.isCorrect ? 'approved' : 'rejected') + '</td><td>' + a.scoreBefore + '</td><td>' + a.answeredAt + '</td><td><button class="btn secondary small" data-open="answers" data-id="' + a.id + '">查看</button></td></tr>';
+    });
+    return '<div class="card section">' + toolbar({ statuses: ['approved','rejected'] }) + table(['记录','游戏局','用户','题目快照','选择','正确','结果','触发分','时间','操作'], rows) + '</div>';
+  }
+  function renderContent() {
+    var actions = '<button class="btn primary small" data-open="content" data-id="new">新增内容</button>';
+    var rows = filterRows(data.content, ['id','type','title','status']).map(function (c) {
+      return '<tr><td>' + c.id + '</td><td>' + c.type + '</td><td>' + c.title + '</td><td>' + badge(c.status) + '</td><td>v' + c.version + '</td><td>' + c.publishedAt + '</td><td><button class="btn secondary small" data-open="content" data-id="' + c.id + '">编辑/发布</button></td></tr>';
+    });
+    return '<div class="card section">' + toolbar({ statuses: ['draft','published','archived'], actions: actions }) + table(['内容ID','类型','标题','状态','版本','发布时间','操作'], rows) + '</div>';
+  }
+  function renderAssets() {
+    var actions = '<button class="btn primary small" data-open="assets" data-id="new">上传新素材</button><button class="btn secondary small" data-action="asset-apply">应用到 H5 配置</button>';
+    var cards = '<div class="asset-cards">' + data.assets.map(function (a) {
+      return '<div class="asset-card"><div class="asset-card-head"><img class="asset-thumb ' + (a.fit === 'contain' ? 'contain' : '') + '" src="' + esc(a.path) + '" alt="' + esc(a.name) + '"><div><h4>' + esc(a.name) + '</h4><p>' + esc(a.description) + '</p></div></div><div class="asset-path">' + esc(a.key) + ' · ' + esc(a.path || '留空使用内置渐变') + '</div><div>' + badge(a.status) + ' <span class="pill">' + esc(a.type.toUpperCase()) + '</span> <span class="pill">' + esc(a.size) + '</span></div><button class="btn secondary small" data-open="assets" data-id="' + a.id + '">上传/编辑</button></div>';
+    }).join('') + '</div>';
+    var rows = filterRows(data.assets, ['id','key','name','description','path']).map(function (a) {
+      return '<tr><td><img class="asset-thumb ' + (a.fit === 'contain' ? 'contain' : '') + '" src="' + esc(a.path) + '" alt="' + esc(a.name) + '"></td><td>' + a.key + '</td><td>' + esc(a.name) + '</td><td class="truncate">' + esc(a.description) + '</td><td class="truncate">' + esc(a.path || '内置渐变') + '</td><td>' + badge(a.status) + '</td><td>' + a.updatedAt + '</td><td><button class="btn secondary small" data-open="assets" data-id="' + a.id + '">上传/编辑</button></td></tr>';
+    });
+    return '<div class="card section"><div class="section-head"><h3>游戏素材资源位</h3><span class="pill">全部素材支持上传管理；bg 留空则使用内置渐变</span></div>' + cards + toolbar({ statuses: ['enabled','disabled'], actions: actions }) + table(['预览','资源位','名称','说明','当前路径','状态','更新时间','操作'], rows) + '</div>';
+  }
+  function renderSettings() {
+    var s = data.settings;
+    return '<div class="card section"><div class="section-head"><h3>活动与系统配置</h3><button class="btn primary small" data-action="save-settings">保存设置</button></div><div class="settings-grid">' +
+      field('活动标题','activityTitle','text',s.activityTitle) + field('开始时间','startTime','datetime-local',s.startTime) + field('结束时间','endTime','datetime-local',s.endTime) + field('排行榜展示数量','leaderboardLimit','number',s.leaderboardLimit) +
+      checkField('展示实时榜单','showRealtimeLeaderboard',s.showRealtimeLeaderboard) + checkField('展示冻结榜单','showFrozenLeaderboard',s.showFrozenLeaderboard) + checkField('启用防作弊','antiCheatEnabled',s.antiCheatEnabled) +
+      '</div><p class="pill" style="margin-top:16px">校验：开始时间必须早于结束时间，排行榜数量必须大于 0</p></div>';
+  }
+  function renderRisk() {
+    var rules = '<div class="card section" style="margin-bottom:16px"><div class="section-head"><h3>风控规则配置</h3><button class="btn primary small" data-action="save-risk-rules">保存规则</button></div><div class="settings-grid">' +
+      field('分数异常阈值','scoreThreshold','number',data.riskRules.scoreThreshold) + field('最小游戏时长（秒）','minDuration','number',data.riskRules.minDuration) + field('每分钟请求阈值','requestLimit','number',data.riskRules.requestLimit) + checkField('签名校验','signatureCheck',data.riskRules.signatureCheck) + checkField('高风险自动排除','autoExcludeHighRisk',data.riskRules.autoExcludeHighRisk) + '</div></div>';
+    var rows = filterRows(data.risks, ['id','user','session','ruleCode','evidence']).map(function (r) {
+      return '<tr><td>' + r.id + '</td><td>' + r.user + '</td><td>' + r.session + '</td><td>' + r.ruleCode + '</td><td>' + badge(r.riskLevel) + '</td><td>' + r.riskScore + '</td><td>' + badge(r.status) + '</td><td>' + r.createdAt + '</td><td><button class="btn secondary small" data-open="risk" data-id="' + r.id + '">审核</button></td></tr>';
+    });
+    return rules + '<div class="card section">' + toolbar({ statuses: ['open','confirmed','ignored','resolved','low','medium','high','critical'] }) + table(['事件','用户','游戏局','规则','等级','风险分','状态','时间','操作'], rows) + '</div>';
+  }
+  function renderLeaderboard() {
+    var ranked = data.users.slice().sort(function (a, b) { return b.highestScore - a.highestScore; });
+    var actions = '<button class="btn primary small" data-action="preview-freeze">生成冻结预览</button><button class="btn danger small" data-action="freeze-leaderboard">冻结榜单</button><button class="btn secondary small" data-action="export-leaderboard">导出实时榜</button>';
+    var rows = ranked.map(function (u, i) {
+      return '<tr><td>' + (i + 1) + '</td><td>' + u.id + '</td><td class="truncate">' + u.openid + '</td><td>' + u.highestScore + '</td><td>' + u.session + '</td><td>' + badge(u.riskLevel) + '</td><td>' + badge(u.status) + '</td><td><button class="btn secondary small" data-open="leaderboard" data-id="' + u.id + '">审核</button></td></tr>';
+    });
+    var freezeTable = '<h3 style="margin:18px 0 10px">冻结批次</h3>' + table(['批次','名称','状态','人数','生成人','冻结时间','备注'], data.freezes.map(function (f) { return '<tr><td>' + f.id + '</td><td>' + f.name + '</td><td>' + badge(f.status) + '</td><td>' + f.total + '</td><td>' + f.generatedBy + '</td><td>' + f.frozenAt + '</td><td>' + f.remark + '</td></tr>'; }));
+    return '<div class="card section">' + toolbar({ statuses: ['active','disabled','none','low','medium','high','critical'], actions: actions }) + table(['排名','用户','openid','最高分','来源局','风险','状态','操作'], rows) + freezeTable + '</div>';
+  }
+  function renderLogs() {
+    var rows = filterRows(data.logs, ['id','admin','action','targetType','targetId']).map(function (l) {
+      return '<tr><td>' + l.id + '</td><td>' + l.admin + '</td><td>' + l.action + '</td><td>' + l.targetType + '</td><td>' + l.targetId + '</td><td>' + l.ip + '</td><td>' + l.createdAt + '</td><td><button class="btn secondary small" data-open="logs" data-id="' + l.id + '">详情</button></td></tr>';
+    });
+    return '<div class="card section">' + toolbar() + table(['日志','管理员','操作','对象类型','对象ID','IP','时间','操作'], rows) + '</div>';
+  }
+
+  function field(label, name, type, value) { return '<div class="field"><label>' + label + '</label><input name="' + name + '" type="' + type + '" value="' + esc(value) + '"></div>'; }
+  function checkField(label, name, checked) { return '<div class="field"><label>' + label + '</label><select name="' + name + '"><option value="true" ' + (checked ? 'selected' : '') + '>开启</option><option value="false" ' + (!checked ? 'selected' : '') + '>关闭</option></select></div>'; }
+  function textField(label, name, value) { return '<div class="field full"><label>' + label + '</label><textarea name="' + name + '">' + esc(value || '') + '</textarea></div>'; }
+  function selectField(label, name, value, opts) { return '<div class="field"><label>' + label + '</label><select name="' + name + '">' + opts.map(function (o) { return '<option ' + (String(value) === String(o) ? 'selected' : '') + ' value="' + o + '">' + o + '</option>'; }).join('') + '</select></div>'; }
+
+  function openDrawer(type, id) {
+    var item = findItem(type, id);
+    drawerTitle.textContent = drawerTitleFor(type, id);
+    drawerBody.innerHTML = drawerBodyFor(type, id, item);
+    drawerFoot.innerHTML = '<button class="btn secondary" data-action="close-drawer">取消</button><button class="btn primary" data-save="' + type + '" data-id="' + id + '">保存原型</button>';
+    drawerMask.classList.add('show');
+  }
+  function closeDrawer() { drawerMask.classList.remove('show'); drawerBody.innerHTML = ''; }
+  function findItem(type, id) {
+    var map = { users: data.users, questions: data.questions, sessions: data.sessions, answers: data.answers, content: data.content, assets: data.assets, risk: data.risks, leaderboard: data.users, logs: data.logs };
+    return id === 'new' ? {} : (map[type] || []).filter(function (x) { return x.id === id; })[0] || {};
+  }
+  function drawerTitleFor(type, id) {
+    var titles = { users: '用户详情 / 风险状态', questions: id === 'new' ? '新增题目' : '编辑题目', import: 'Excel 导入题库', sessions: '游戏局人工审核', answers: '答题记录详情', content: id === 'new' ? '新增富文本内容' : '编辑 / 发布内容', assets: id === 'new' ? '上传新素材' : '素材上传 / 资源位配置', risk: '风险事件审核', leaderboard: '排行榜人工审核', logs: '操作日志详情' };
+    return titles[type] || '表单';
+  }
+  function drawerBodyFor(type, id, x) {
+    if (type === 'users') return '<div class="form-grid">' + field('用户ID','id','text',x.id) + field('openid','openid','text',x.openid) + field('展示码','displayCode','text',x.displayCode) + field('最高分','highestScore','number',x.highestScore) + field('参与次数','playCount','number',x.playCount) + selectField('风险等级','riskLevel',x.riskLevel,['none','low','medium','high','critical']) + selectField('状态','status',x.status,['active','disabled']) + field('最高分来源局','session','text',x.session) + textField('备注','remark',x.remark) + '</div>';
+    if (type === 'questions') return '<div class="form-grid">' + textField('题干','question',x.question) + textField('选项 A','optionA',x.optionA) + textField('选项 B','optionB',x.optionB) + textField('选项 C','optionC',x.optionC) + textField('选项 D','optionD',x.optionD) + selectField('正确答案','correctAnswer',x.correctAnswer || 'A',['A','B','C','D']) + selectField('状态','status',x.status || 'enabled',['enabled','disabled']) + field('排序值','sortOrder','number',x.sortOrder || 0) + textField('解析说明','explanation',x.explanation) + '</div>';
+    if (type === 'import') return '<div class="form-grid"><div class="field full"><label>Excel 文件</label><input type="file" accept=".xlsx,.xls"></div><div class="field full"><label>导入说明</label><textarea readonly>模板字段：question、optionA、optionB、optionC、optionD、correctAnswer、explanation、status、sortOrder。原型中不解析真实文件，保存后模拟新增导入批次。</textarea></div></div>';
+    if (type === 'sessions') return '<div class="form-grid">' + field('游戏局','id','text',x.id) + field('用户','user','text',x.user) + field('分数','score','number',x.score) + field('答题 / 对 / 错','answers','text',x.answers) + selectField('状态','status',x.status,['completed','suspicious','invalid','abandoned']) + selectField('审核状态','reviewStatus',x.reviewStatus,['pending','approved','rejected']) + selectField('风险等级','riskLevel',x.riskLevel,['none','low','medium','high','critical']) + textField('事件摘要','events',x.events) + textField('审核备注','remark','人工审核该局是否有效；无效分数不进入排行榜。') + '</div>';
+    if (type === 'answers') return '<div class="form-grid">' + field('记录ID','id','text',x.id) + field('游戏局','session','text',x.session) + field('用户','user','text',x.user) + field('题目ID','question','text',x.question) + textField('题目快照','title',x.title) + field('用户选择','selected','text',x.selected) + field('正确答案','correct','text',x.correct) + field('触发分数','scoreBefore','number',x.scoreBefore) + textField('解析说明','explanation','后台可展示答题时题目快照、用户选择和正确答案。') + '</div>';
+    if (type === 'content') return '<div class="form-grid">' + field('标题','title','text',x.title || '') + selectField('内容类型','type',x.type || 'activity_rule',['activity_rule','privacy_policy']) + selectField('状态','status',x.status || 'draft',['draft','published','archived']) + field('版本','version','number',x.version || 1) + '<div class="field full"><label>富文本编辑器原型</label><div class="rich-toolbar"><button class="btn secondary small" type="button">标题</button><button class="btn secondary small" type="button">加粗</button><button class="btn secondary small" type="button">列表</button><button class="btn secondary small" type="button">链接</button><button class="btn secondary small" type="button">图片</button><button class="btn secondary small" type="button">表格</button></div><div class="rich-editor" contenteditable="true">' + (x.html || '<h2>新内容</h2><p>请输入富文本内容。</p>') + '</div><div class="preview"><strong>预览：</strong>发布后用户端展示已过滤 HTML，禁止脚本和危险属性。</div></div>' + '</div>';
+    if (type === 'assets') return '<div class="form-grid">' + field('资源位 Key','key','text',x.key || '') + field('资源名称','name','text',x.name || '') + selectField('状态','status',x.status || 'enabled',['enabled','disabled']) + selectField('文件类型','type',x.type || 'png',['png','jpg','jpeg','webp']) + field('当前路径','path','text',x.path || '') + field('文件大小','size','text',x.size || '-') + textField('资源说明','description',x.description || '') + '<div class="field full"><label>上传文件</label><input type="file" accept="image/png,image/jpeg,image/webp"><p class="pill">原型说明：上传后应保存到资源库并更新对应资源位；player 建议透明底 PNG 且宽高比约 1:2；bg 路径留空则使用内置渐变。</p></div><div class="field full"><label>预览</label><img class="asset-thumb ' + (x.fit === 'contain' ? 'contain' : '') + '" style="width:160px;height:110px" src="' + esc(x.path || 'assets/bg.jpg') + '" alt="素材预览"></div>' + '</div>';
+    if (type === 'risk') return '<div class="form-grid">' + field('风险事件','id','text',x.id) + field('用户','user','text',x.user) + field('游戏局','session','text',x.session) + field('规则编码','ruleCode','text',x.ruleCode) + selectField('风险等级','riskLevel',x.riskLevel,['low','medium','high','critical']) + field('风险分','riskScore','number',x.riskScore) + selectField('状态','status',x.status,['open','confirmed','ignored','resolved']) + textField('命中证据','evidence',x.evidence) + textField('审核备注','remark','确认后可联动标记游戏局无效或提升用户风险等级。') + '</div>';
+    if (type === 'leaderboard') return '<div class="form-grid">' + field('用户','id','text',x.id) + field('openid','openid','text',x.openid) + field('最高分','highestScore','number',x.highestScore) + field('来源游戏局','session','text',x.session) + selectField('风险等级','riskLevel',x.riskLevel,['none','low','medium','high','critical']) + selectField('用户状态','status',x.status,['active','disabled']) + textField('审核处理','remark','可排除用户或来源游戏局；冻结榜单会排除无效记录。') + '</div>';
+    if (type === 'logs') return '<div class="form-grid">' + field('日志','id','text',x.id) + field('管理员','admin','text',x.admin) + field('操作','action','text',x.action) + field('对象','targetType','text',x.targetType) + field('对象ID','targetId','text',x.targetId) + field('IP','ip','text',x.ip) + textField('修改前','before',x.before) + textField('修改后','after',x.after) + '</div>';
+    return '<div class="empty">暂无表单</div>';
+  }
+
+  function saveDrawer(type, id) {
+    if (type === 'questions' && id === 'new') data.questions.unshift({ id: 'Q' + String(Date.now()).slice(-4), question: '新增题目（原型）', optionA: 'A', optionB: 'B', optionC: 'C', optionD: 'D', correctAnswer: 'A', explanation: '保存原型', status: 'enabled', sortOrder: 99, batch: '手工', updatedAt: '刚刚' });
+    if (type === 'import') data.imports.unshift({ id: 'B' + String(Date.now()).slice(-6), filename: '新导入题库.xlsx', total: 20, success: 19, failed: 1, status: 'completed', createdBy: 'admin', createdAt: '刚刚' });
+    if (type === 'content' && id === 'new') data.content.unshift({ id: 'C' + String(Date.now()).slice(-4), type: 'activity_rule', title: '新内容草稿', status: 'draft', version: 1, publishedAt: '-', html: '<p>新内容</p>' });
+    if (type === 'assets' && id === 'new') data.assets.unshift({ id: 'AS' + String(Date.now()).slice(-4), key: 'custom', name: '新增素材（原型）', description: '新增上传素材，可绑定到指定资源位。', path: 'assets/player.png', type: 'png', size: '0 KB', updatedAt: '刚刚', status: 'enabled', fit: 'contain' });
+    toast('已保存原型数据'); closeDrawer(); render();
+  }
+
+  document.addEventListener('click', function (e) {
+    var moduleBtn = e.target.closest('[data-module]');
+    if (moduleBtn) { setModule(moduleBtn.getAttribute('data-module')); return; }
+    var openBtn = e.target.closest('[data-open]');
+    if (openBtn) { openDrawer(openBtn.getAttribute('data-open'), openBtn.getAttribute('data-id')); return; }
+    var saveBtn = e.target.closest('[data-save]');
+    if (saveBtn) { saveDrawer(saveBtn.getAttribute('data-save'), saveBtn.getAttribute('data-id')); return; }
+    var action = e.target.closest('[data-action]');
+    if (!action) return;
+    var a = action.getAttribute('data-action');
+    if (a === 'close-drawer') closeDrawer();
+    if (a === 'download-template') toast('已模拟下载题库导入模板');
+    if (a === 'export-questions') toast('已模拟导出题库 Excel');
+    if (a === 'save-settings') {
+      var start = contentEl.querySelector('[name="startTime"]').value;
+      var end = contentEl.querySelector('[name="endTime"]').value;
+      var limit = Number(contentEl.querySelector('[name="leaderboardLimit"]').value);
+      if (start >= end) return toast('开始时间必须早于结束时间');
+      if (limit <= 0) return toast('排行榜数量必须大于 0');
+      data.settings.activityTitle = contentEl.querySelector('[name="activityTitle"]').value;
+      data.settings.startTime = start; data.settings.endTime = end; data.settings.leaderboardLimit = limit;
+      data.settings.showRealtimeLeaderboard = contentEl.querySelector('[name="showRealtimeLeaderboard"]').value === 'true';
+      data.settings.showFrozenLeaderboard = contentEl.querySelector('[name="showFrozenLeaderboard"]').value === 'true';
+      data.settings.antiCheatEnabled = contentEl.querySelector('[name="antiCheatEnabled"]').value === 'true';
+      toast('系统设置已保存'); render();
+    }
+    if (a === 'save-risk-rules') toast('风控规则已保存');
+    if (a === 'asset-apply') toast('已模拟应用素材配置到 H5 游戏');
+    if (a === 'preview-freeze') toast('已生成冻结榜单预览');
+    if (a === 'freeze-leaderboard') { data.settings.showFrozenLeaderboard = true; data.freezes.unshift({ id: 'F' + String(Date.now()).slice(-4), name: '医院跳一跳最终榜单', status: 'frozen', total: data.users.length, generatedBy: 'admin', frozenAt: '刚刚', remark: '已排除高风险记录' }); toast('排行榜已冻结'); render(); }
+    if (a === 'export-leaderboard') toast('已模拟导出排行榜');
+    if (a === 'mock-login') toast('原型模式：不会真正退出');
+  });
+  document.addEventListener('input', function (e) {
+    if (e.target.matches('[data-filter="keyword"]')) { state.keyword = e.target.value; render(); }
+  });
+  document.addEventListener('change', function (e) {
+    if (e.target.matches('[data-filter="status"]')) { state.status = e.target.value; render(); }
+  });
+  drawerMask.addEventListener('click', function (e) { if (e.target === drawerMask) closeDrawer(); });
+
+  render();
+})();
+</script>
+</body>
+</html>
