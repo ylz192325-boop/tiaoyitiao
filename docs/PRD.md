@@ -510,7 +510,64 @@ H5 用户可以查看后台配置的活动规则和隐私政策。内容由后�
 
 ---
 
-### 5.4 游戏记录管理
+### 5.4 素材资源管理
+
+#### 功能说明
+
+管理员维护 H5 跳一跳游戏使用的固定资源位素材。素材资源用于驱动 `index.html` 中的游戏角色、平台贴图和背景图配置。
+
+#### 固定资源位
+
+| 资源位 key | 名称 | 要求 |
+|---|---|---|
+| `player` | 小人（护士） | 透明底 PNG，建议宽高比约 1:2，图片底部为脚 |
+| `boxTop` | 方块平台顶面（药箱盖） | 建议 PNG/JPG/WebP，适合作为平台顶面贴图 |
+| `boxSide` | 方块平台侧面（药箱身） | 建议 PNG/JPG/WebP，适合作为平台侧面贴图 |
+| `cylTop` | 圆柱平台顶面（药罐盖） | 建议 PNG/JPG/WebP，适合作为圆柱顶面贴图 |
+| `cylSide` | 圆柱平台侧面（药瓶身） | 建议 PNG/JPG/WebP，适合作为圆柱侧面贴图 |
+| `bg` | 整页底图（医院主题） | 可为空；为空时 H5 使用内置渐变背景 |
+
+#### 列表字段
+
+- 素材 ID
+- 资源位 key
+- 资源名称
+- 资源说明
+- 当前文件地址
+- 文件类型
+- 文件大小
+- 显示模式：cover/contain
+- 状态：启用/禁用
+- 上传管理员
+- 上传时间
+
+#### 功能点
+
+- 查看素材资源列表
+- 查看素材预览
+- 上传或替换素材文件
+- 修改素材名称、说明和显示模式
+- 启用/禁用素材
+- 应用素材配置到 H5 游戏
+
+#### 上传校验
+
+- 只允许上传图片文件：PNG/JPG/JPEG/WebP。
+- 限制文件大小，具体阈值由实现配置。
+- `player` 建议校验透明 PNG 和宽高比提示，但不强制阻断。
+- `bg` 允许清空文件地址，表示使用内置渐变背景。
+
+#### 验收标准
+
+- 管理员可维护 6 个固定资源位。
+- 管理员可上传或替换每个资源位对应的图片。
+- 用户端 H5 可以读取后台素材配置并应用到游戏画面。
+- `bg` 为空时，用户端 H5 使用内置渐变背景。
+- 上传、替换、禁用素材等关键操作写入操作日志。
+
+---
+
+### 5.5 游戏记录管理
 
 #### 功能说明
 
@@ -552,7 +609,7 @@ H5 用户可以查看后台配置的活动规则和隐私政策。内容由后�
 
 ---
 
-### 5.5 答题记录管理
+### 5.6 答题记录管理
 
 #### 功能说明
 
@@ -587,7 +644,7 @@ H5 用户可以查看后台配置的活动规则和隐私政策。内容由后�
 
 ---
 
-### 5.6 富文本内容管理
+### 5.7 富文本内容管理
 
 #### 功能说明
 
@@ -613,7 +670,7 @@ H5 用户可以查看后台配置的活动规则和隐私政策。内容由后�
 
 ---
 
-### 5.7 系统设置
+### 5.8 系统设置
 
 #### 功能说明
 
@@ -645,7 +702,7 @@ H5 用户可以查看后台配置的活动规则和隐私政策。内容由后�
 
 ---
 
-### 5.8 防作弊管理
+### 5.9 防作弊管理
 
 #### 功能说明
 
@@ -691,7 +748,7 @@ H5 用户可以查看后台配置的活动规则和隐私政策。内容由后�
 
 ---
 
-### 5.9 排行榜管理、人工审核与冻结
+### 5.10 排行榜管理、人工审核与冻结
 
 #### 功能说明
 
@@ -753,319 +810,324 @@ H5 用户可以查看后台配置的活动规则和隐私政策。内容由后�
 
 ## 6. 数据表设计
 
-> 下列字段类型以 MySQL / PostgreSQL 常见类型表达，实际可按技术栈调整。  
+> 本章节与 `docs/schema.sql` 保持一致。当前 SQL 使用 MySQL 8.0+ 语法，实际类型可按最终技术栈调整。  
 > 时间字段建议统一使用带时区的时间或统一按 UTC 存储，前端按本地时区展示。
 
-### 6.1 users 用户表
+### 6.1 admins 管理员表
 
 | 字段 | 类型 | 约束 | 说明 |
 |---|---|---|---|
-| id | bigint / uuid | PK | 用户 ID |
-| openid | varchar(128) | unique, not null | 微信公众号 openid |
-| nickname | varchar(100) | nullable | 昵称，可为空 |
-| avatar_url | varchar(500) | nullable | 头像，可为空 |
-| display_code | varchar(32) | not null | 用户端展示用脱敏标识 |
-| highest_score | int | not null, default 0 | 用户历史最高跳一跳分数 |
-| highest_score_session_id | bigint / uuid | nullable, FK | 最高分来源游戏局 |
-| highest_score_achieved_at | datetime | nullable | 最高分达成时间 |
-| play_count | int | not null, default 0 | 参与次数 |
-| risk_level | varchar(20) | not null, default `none` | none/low/medium/high/critical |
-| last_login_at | datetime | nullable | 最近登录时间 |
-| last_play_at | datetime | nullable | 最近参与时间 |
-| status | varchar(20) | not null, default `active` | active/disabled |
-| created_at | datetime | not null | 创建时间 |
-| updated_at | datetime | not null | 更新时间 |
-
-#### 索引建议
-
-- unique index：`openid`
-- index：`highest_score DESC, highest_score_achieved_at ASC, created_at ASC`
-- index：`status`
-- index：`risk_level`
+| id | BIGINT UNSIGNED | PK | 管理员 ID |
+| username | VARCHAR(100) | unique, not null | 管理员用户名 |
+| password_hash | VARCHAR(255) | not null | 密码 hash，不存明文 |
+| status | VARCHAR(20) | not null, default `active` | active/disabled |
+| last_login_at | DATETIME | nullable | 最近登录时间 |
+| created_at | DATETIME | not null | 创建时间 |
+| updated_at | DATETIME | not null | 更新时间 |
 
 ---
 
-### 6.2 questions 题库表
+### 6.2 admin_operation_logs 管理员操作日志表
 
 | 字段 | 类型 | 约束 | 说明 |
 |---|---|---|---|
-| id | bigint / uuid | PK | 题目 ID |
-| question | text | not null | 题干 |
-| option_a | text | not null | 选项 A |
-| option_b | text | not null | 选项 B |
-| option_c | text | not null | 选项 C |
-| option_d | text | not null | 选项 D |
-| correct_answer | char(1) | not null | 正确答案：A/B/C/D |
-| explanation | text | nullable | 解析说明 |
-| status | varchar(20) | not null, default `enabled` | enabled/disabled |
-| sort_order | int | not null, default 0 | 排序值 |
-| import_batch_id | bigint / uuid | nullable, FK | 导入批次 ID |
-| created_at | datetime | not null | 创建时间 |
-| updated_at | datetime | not null | 更新时间 |
-| deleted_at | datetime | nullable | 软删除时间 |
+| id | BIGINT UNSIGNED | PK | 日志 ID |
+| admin_id | BIGINT UNSIGNED | FK, not null | 管理员 ID |
+| action | VARCHAR(100) | not null | 操作类型 |
+| target_type | VARCHAR(100) | not null | 操作对象类型 |
+| target_id | VARCHAR(100) | nullable | 操作对象 ID |
+| before_value | JSON | nullable | 修改前内容 |
+| after_value | JSON | nullable | 修改后内容 |
+| ip | VARCHAR(64) | nullable | IP 地址 |
+| user_agent | VARCHAR(500) | nullable | User-Agent |
+| created_at | DATETIME | not null | 创建时间 |
 
-#### 索引建议
-
-- index：`status, deleted_at`
-- index：`sort_order`
-- index：`import_batch_id`
-
-#### 约束建议
-
-- `correct_answer in ('A', 'B', 'C', 'D')`
+记录范围包括题库导入、素材上传、内容发布、系统设置修改、风控审核、游戏局审核、排行榜冻结和导出等关键操作。
 
 ---
 
-### 6.3 question_import_batches 题库导入批次表
+### 6.3 users 用户表
 
 | 字段 | 类型 | 约束 | 说明 |
 |---|---|---|---|
-| id | bigint / uuid | PK | 导入批次 ID |
-| filename | varchar(255) | not null | 原始文件名 |
-| total_count | int | not null, default 0 | 总行数 |
-| success_count | int | not null, default 0 | 成功数量 |
-| failed_count | int | not null, default 0 | 失败数量 |
-| error_file_url | varchar(500) | nullable | 失败明细文件地址 |
-| status | varchar(20) | not null | processing/completed/failed |
-| created_by | bigint / uuid | FK, not null | 操作管理员 |
-| created_at | datetime | not null | 创建时间 |
-| completed_at | datetime | nullable | 完成时间 |
+| id | BIGINT UNSIGNED | PK | 用户 ID |
+| openid | VARCHAR(128) | unique, not null | 微信公众号 openid |
+| nickname | VARCHAR(100) | nullable | 昵称，可为空 |
+| avatar_url | VARCHAR(500) | nullable | 头像，可为空 |
+| display_code | VARCHAR(32) | unique, not null | 用户端展示用脱敏标识 |
+| highest_score | INT | not null, default 0 | 用户历史最高跳一跳分数 |
+| highest_score_session_id | BIGINT UNSIGNED | nullable | 最高分来源游戏局 |
+| highest_score_achieved_at | DATETIME | nullable | 最高分达成时间 |
+| play_count | INT | not null, default 0 | 参与次数 |
+| risk_level | VARCHAR(20) | not null, default `none` | none/low/medium/high/critical |
+| last_login_at | DATETIME | nullable | 最近登录时间 |
+| last_play_at | DATETIME | nullable | 最近参与时间 |
+| status | VARCHAR(20) | not null, default `active` | active/disabled |
+| created_at | DATETIME | not null | 创建时间 |
+| updated_at | DATETIME | not null | 更新时间 |
+
+索引建议：
+
+- `openid` 唯一索引。
+- `display_code` 唯一索引。
+- `highest_score DESC, highest_score_achieved_at ASC, created_at ASC` 用于实时排行榜。
+- `status`、`risk_level` 用于后台筛选。
 
 ---
 
-### 6.4 game_sessions 游戏局表
+### 6.4 question_import_batches 题库导入批次表
 
 | 字段 | 类型 | 约束 | 说明 |
 |---|---|---|---|
-| id | bigint / uuid | PK | 游戏局 ID |
-| user_id | bigint / uuid | FK, not null | 用户 ID |
-| score | int | not null, default 0 | 本局跳一跳分数 |
-| answer_count | int | not null, default 0 | 本局答题次数 |
-| correct_answer_count | int | not null, default 0 | 本局答对次数 |
-| wrong_answer_count | int | not null, default 0 | 本局答错次数 |
-| started_at | datetime | not null | 开始时间 |
-| ended_at | datetime | nullable | 结束时间 |
-| duration_ms | int | nullable | 本局耗时 |
-| status | varchar(20) | not null | started/completed/abandoned/suspicious/invalid |
-| end_reason | varchar(50) | nullable | wrong_answer/user_exit/activity_ended/risk/system |
-| risk_score | int | not null, default 0 | 风险分 |
-| risk_level | varchar(20) | not null, default `none` | none/low/medium/high/critical |
-| review_status | varchar(20) | not null, default `pending` | pending/approved/rejected |
-| client_info | json / text | nullable | 客户端信息 |
-| created_at | datetime | not null | 创建时间 |
-| updated_at | datetime | not null | 更新时间 |
-
-#### 索引建议
-
-- index：`user_id, created_at DESC`
-- index：`status`
-- index：`score DESC, ended_at ASC`
-- index：`risk_level`
-- index：`review_status`
+| id | BIGINT UNSIGNED | PK | 导入批次 ID |
+| filename | VARCHAR(255) | not null | 原始文件名 |
+| total_count | INT | not null, default 0 | 总行数 |
+| success_count | INT | not null, default 0 | 成功数量 |
+| failed_count | INT | not null, default 0 | 失败数量 |
+| error_file_url | VARCHAR(500) | nullable | 失败明细文件地址 |
+| status | VARCHAR(20) | not null, default `processing` | processing/completed/failed |
+| created_by | BIGINT UNSIGNED | FK, not null | 操作管理员 |
+| created_at | DATETIME | not null | 创建时间 |
+| completed_at | DATETIME | nullable | 完成时间 |
 
 ---
 
-### 6.5 game_events 游戏事件表
+### 6.5 question_import_errors 题库导入错误明细表
 
 | 字段 | 类型 | 约束 | 说明 |
 |---|---|---|---|
-| id | bigint / uuid | PK | 事件 ID |
-| session_id | bigint / uuid | FK, not null | 游戏局 ID |
-| user_id | bigint / uuid | FK, not null | 用户 ID |
-| event_type | varchar(50) | not null | start/jump_success/jump_failed/question_shown/answer_submitted/score_sync/complete |
-| sequence_no | int | not null | 客户端事件序号 |
-| score | int | nullable | 事件发生时分数 |
-| client_timestamp | datetime | nullable | 客户端时间 |
-| server_received_at | datetime | not null | 服务端接收时间 |
-| payload | json / text | nullable | 事件详情 |
-| signature_valid | boolean | nullable | 签名是否有效 |
-| created_at | datetime | not null | 创建时间 |
+| id | BIGINT UNSIGNED | PK | 错误明细 ID |
+| batch_id | BIGINT UNSIGNED | FK, not null | 导入批次 ID |
+| row_no | INT | not null | Excel 行号 |
+| raw_data | JSON | nullable | 原始行数据 |
+| error_message | VARCHAR(1000) | not null | 失败原因 |
+| created_at | DATETIME | not null | 创建时间 |
 
-#### 索引建议
-
-- index：`session_id, sequence_no`
-- index：`user_id, created_at DESC`
-- index：`event_type`
+用于支持后台在线查看导入失败明细，同时保留 `question_import_batches.error_file_url` 作为失败文件下载入口。
 
 ---
 
-### 6.6 answer_records 答题记录表
+### 6.6 questions 题库表
 
 | 字段 | 类型 | 约束 | 说明 |
 |---|---|---|---|
-| id | bigint / uuid | PK | 答题记录 ID |
-| session_id | bigint / uuid | FK, not null | 游戏局 ID |
-| user_id | bigint / uuid | FK, not null | 用户 ID |
-| question_id | bigint / uuid | FK, not null | 题目 ID |
-| selected_answer | char(1) | not null | 用户选择：A/B/C/D |
-| correct_answer | char(1) | not null | 当时正确答案快照 |
-| is_correct | boolean | not null | 是否正确 |
-| score_before | int | nullable | 答题触发时的游戏分数 |
-| score_after | int | nullable | 答题完成后的游戏分数 |
-| question_snapshot | json / text | nullable | 题目与选项快照 |
-| answered_at | datetime | not null | 答题时间 |
-| created_at | datetime | not null | 创建时间 |
+| id | BIGINT UNSIGNED | PK | 题目 ID |
+| question | TEXT | not null | 题干 |
+| option_a | TEXT | not null | 选项 A |
+| option_b | TEXT | not null | 选项 B |
+| option_c | TEXT | not null | 选项 C |
+| option_d | TEXT | not null | 选项 D |
+| correct_answer | CHAR(1) | not null | 正确答案：A/B/C/D |
+| explanation | TEXT | nullable | 解析说明 |
+| status | VARCHAR(20) | not null, default `enabled` | enabled/disabled |
+| sort_order | INT | not null, default 0 | 排序值 |
+| import_batch_id | BIGINT UNSIGNED | nullable, FK | 导入批次 ID |
+| created_at | DATETIME | not null | 创建时间 |
+| updated_at | DATETIME | not null | 更新时间 |
+| deleted_at | DATETIME | nullable | 软删除时间 |
 
-#### 索引建议
-
-- index：`session_id, created_at ASC`
-- index：`user_id, created_at DESC`
-- index：`question_id`
-- index：`is_correct`
-
-#### 约束建议
-
-- `selected_answer in ('A', 'B', 'C', 'D')`
-- `correct_answer in ('A', 'B', 'C', 'D')`
-
-说明：
-
-- 不建议默认加 `session_id, question_id` 唯一约束，因为每局题目数量不固定。如果题库数量有限，同一局可能在多次失败时抽到同一道题。若产品要求同一局不重复出题，可在业务层避免重复并再增加唯一约束。
+约束：`correct_answer` 只能为 A/B/C/D。
 
 ---
 
-### 6.7 content_pages 富文本内容表
+### 6.7 asset_resources 素材资源表
 
 | 字段 | 类型 | 约束 | 说明 |
 |---|---|---|---|
-| id | bigint / uuid | PK | 内容 ID |
-| type | varchar(50) | not null | activity_rule/privacy_policy |
-| title | varchar(200) | not null | 标题 |
-| content_html | text | not null | 已过滤 HTML |
-| content_json | json / text | nullable | 编辑器原始结构 |
-| status | varchar(20) | not null | draft/published/archived |
-| version | int | not null | 版本号 |
-| created_by | bigint / uuid | FK, not null | 创建管理员 |
-| published_by | bigint / uuid | FK, nullable | 发布管理员 |
-| created_at | datetime | not null | 创建时间 |
-| published_at | datetime | nullable | 发布时间 |
+| id | BIGINT UNSIGNED | PK | 素材 ID |
+| asset_key | VARCHAR(50) | unique, not null | 资源位 key：player/boxTop/boxSide/cylTop/cylSide/bg |
+| name | VARCHAR(100) | not null | 资源名称 |
+| description | VARCHAR(500) | nullable | 资源说明 |
+| file_url | VARCHAR(500) | nullable | 素材文件地址；bg 留空时使用内置渐变 |
+| file_type | VARCHAR(20) | nullable | png/jpg/jpeg/webp |
+| file_size | BIGINT UNSIGNED | nullable | 文件大小，单位 byte |
+| fit_mode | VARCHAR(20) | not null, default `cover` | cover/contain |
+| status | VARCHAR(20) | not null, default `enabled` | enabled/disabled |
+| uploaded_by | BIGINT UNSIGNED | nullable, FK | 上传管理员 |
+| uploaded_at | DATETIME | nullable | 上传时间 |
+| created_at | DATETIME | not null | 创建时间 |
+| updated_at | DATETIME | not null | 更新时间 |
 
-#### 索引建议
+固定资源位：
 
-- index：`type, status, version DESC`
+- `player`：小人（护士），透明底 PNG，建议宽高比约 1:2。
+- `boxTop`：方块平台顶面（药箱盖）。
+- `boxSide`：方块平台侧面（药箱身）。
+- `cylTop`：圆柱平台顶面（药罐盖）。
+- `cylSide`：圆柱平台侧面（药瓶身）。
+- `bg`：整页底图（医院主题），`file_url` 为空时使用内置渐变。
 
 ---
 
-### 6.8 system_settings 系统设置表
-
-单活动阶段可使用单行配置表。
+### 6.8 game_sessions 游戏局表
 
 | 字段 | 类型 | 约束 | 说明 |
 |---|---|---|---|
-| id | bigint / uuid | PK | 设置 ID |
-| activity_title | varchar(200) | not null | 活动标题 |
-| start_time | datetime | not null | 活动开始时间 |
-| end_time | datetime | not null | 活动结束时间 |
-| leaderboard_limit | int | not null, default 100 | 用户端排行榜展示数量 |
-| show_realtime_leaderboard | boolean | not null, default true | 是否展示实时榜单 |
-| show_frozen_leaderboard | boolean | not null, default false | 是否展示冻结榜单 |
-| anti_cheat_enabled | boolean | not null, default true | 是否启用防作弊 |
-| created_at | datetime | not null | 创建时间 |
-| updated_at | datetime | not null | 更新时间 |
-
-#### 约束建议
-
-- `start_time < end_time`
-- `leaderboard_limit > 0`
+| id | BIGINT UNSIGNED | PK | 游戏局 ID |
+| user_id | BIGINT UNSIGNED | FK, not null | 用户 ID |
+| score | INT | not null, default 0 | 本局跳一跳分数 |
+| answer_count | INT | not null, default 0 | 本局答题次数 |
+| correct_answer_count | INT | not null, default 0 | 本局答对次数 |
+| wrong_answer_count | INT | not null, default 0 | 本局答错次数 |
+| started_at | DATETIME | not null | 开始时间 |
+| ended_at | DATETIME | nullable | 结束时间 |
+| duration_ms | INT | nullable | 本局耗时 |
+| status | VARCHAR(20) | not null, default `started` | started/completed/abandoned/suspicious/invalid |
+| end_reason | VARCHAR(50) | nullable | wrong_answer/user_exit/activity_ended/risk/system |
+| risk_score | INT | not null, default 0 | 风险分 |
+| risk_level | VARCHAR(20) | not null, default `none` | none/low/medium/high/critical |
+| review_status | VARCHAR(20) | not null, default `pending` | pending/approved/rejected |
+| client_info | JSON | nullable | 客户端信息 |
+| created_at | DATETIME | not null | 创建时间 |
+| updated_at | DATETIME | not null | 更新时间 |
 
 ---
 
-### 6.9 anti_cheat_events 风险事件表
+### 6.9 game_events 游戏事件表
 
 | 字段 | 类型 | 约束 | 说明 |
 |---|---|---|---|
-| id | bigint / uuid | PK | 风险事件 ID |
-| user_id | bigint / uuid | FK, not null | 用户 ID |
-| session_id | bigint / uuid | FK, nullable | 游戏局 ID |
-| event_id | bigint / uuid | FK, nullable | 游戏事件 ID |
-| rule_code | varchar(100) | not null | 风控规则编码 |
-| risk_level | varchar(20) | not null | low/medium/high/critical |
-| risk_score | int | not null | 风险分 |
-| evidence | json / text | nullable | 命中证据 |
-| status | varchar(20) | not null, default `open` | open/confirmed/ignored/resolved |
-| reviewed_by | bigint / uuid | FK, nullable | 审核管理员 |
-| reviewed_at | datetime | nullable | 审核时间 |
-| created_at | datetime | not null | 创建时间 |
-
-#### 索引建议
-
-- index：`user_id, created_at DESC`
-- index：`session_id`
-- index：`risk_level, status`
-- index：`rule_code`
+| id | BIGINT UNSIGNED | PK | 事件 ID |
+| session_id | BIGINT UNSIGNED | FK, not null | 游戏局 ID |
+| user_id | BIGINT UNSIGNED | FK, not null | 用户 ID |
+| event_type | VARCHAR(50) | not null | start/jump_success/jump_failed/question_shown/answer_submitted/score_sync/complete |
+| sequence_no | INT | not null | 客户端事件序号 |
+| score | INT | nullable | 事件发生时分数 |
+| client_timestamp | DATETIME | nullable | 客户端时间 |
+| server_received_at | DATETIME | not null | 服务端接收时间 |
+| payload | JSON | nullable | 事件详情 |
+| signature_valid | BOOLEAN | nullable | 签名是否有效 |
+| created_at | DATETIME | not null | 创建时间 |
 
 ---
 
-### 6.10 leaderboard_freezes 排行榜冻结批次表
+### 6.10 answer_records 答题记录表
 
 | 字段 | 类型 | 约束 | 说明 |
 |---|---|---|---|
-| id | bigint / uuid | PK | 冻结批次 ID |
-| name | varchar(200) | not null | 冻结名称 |
-| status | varchar(20) | not null | draft/frozen/cancelled |
-| total_count | int | not null, default 0 | 榜单人数 |
-| generated_by | bigint / uuid | FK, not null | 生成人 |
-| frozen_by | bigint / uuid | FK, nullable | 冻结人 |
-| generated_at | datetime | not null | 生成时间 |
-| frozen_at | datetime | nullable | 冻结时间 |
-| remark | text | nullable | 备注 |
+| id | BIGINT UNSIGNED | PK | 答题记录 ID |
+| session_id | BIGINT UNSIGNED | FK, not null | 游戏局 ID |
+| user_id | BIGINT UNSIGNED | FK, not null | 用户 ID |
+| question_id | BIGINT UNSIGNED | FK, not null | 题目 ID |
+| selected_answer | CHAR(1) | not null | 用户选择：A/B/C/D |
+| correct_answer | CHAR(1) | not null | 当时正确答案快照 |
+| is_correct | BOOLEAN | not null | 是否正确 |
+| score_before | INT | nullable | 答题触发时的游戏分数 |
+| score_after | INT | nullable | 答题完成后的游戏分数 |
+| question_snapshot | JSON | nullable | 题目与选项快照 |
+| answered_at | DATETIME | not null | 答题时间 |
+| created_at | DATETIME | not null | 创建时间 |
+
+说明：默认不加 `session_id + question_id` 唯一约束，因为同一局不限制固定题目数量。若产品要求同一局不重复出题，应由业务层控制。
 
 ---
 
-### 6.11 leaderboard_freeze_items 排行榜冻结明细表
+### 6.11 content_pages 富文本内容表
 
 | 字段 | 类型 | 约束 | 说明 |
 |---|---|---|---|
-| id | bigint / uuid | PK | 明细 ID |
-| freeze_id | bigint / uuid | FK, not null | 冻结批次 ID |
-| rank | int | not null | 名次 |
-| user_id | bigint / uuid | FK, not null | 用户 ID |
-| display_code | varchar(32) | not null | 用户端展示码快照 |
-| score | int | not null | 冻结分数 |
-| achieved_at | datetime | nullable | 达成时间 |
-| session_id | bigint / uuid | FK, nullable | 最高分来源游戏局 |
-| created_at | datetime | not null | 创建时间 |
-
-#### 索引建议
-
-- unique index：`freeze_id, rank`
-- index：`freeze_id, user_id`
+| id | BIGINT UNSIGNED | PK | 内容 ID |
+| type | VARCHAR(50) | not null | activity_rule/privacy_policy |
+| title | VARCHAR(200) | not null | 标题 |
+| content_html | MEDIUMTEXT | not null | 已过滤 HTML |
+| content_json | JSON | nullable | 编辑器原始结构 |
+| status | VARCHAR(20) | not null, default `draft` | draft/published/archived |
+| version | INT | not null, default 1 | 版本号 |
+| created_by | BIGINT UNSIGNED | FK, not null | 创建管理员 |
+| published_by | BIGINT UNSIGNED | nullable, FK | 发布管理员 |
+| created_at | DATETIME | not null | 创建时间 |
+| updated_at | DATETIME | not null | 更新时间 |
+| published_at | DATETIME | nullable | 发布时间 |
 
 ---
 
-### 6.12 admins 管理员表
+### 6.12 system_settings 系统设置表
 
 | 字段 | 类型 | 约束 | 说明 |
 |---|---|---|---|
-| id | bigint / uuid | PK | 管理员 ID |
-| username | varchar(100) | unique, not null | 用户名 |
-| password_hash | varchar(255) | not null | 密码 hash |
-| status | varchar(20) | not null, default `active` | active/disabled |
-| last_login_at | datetime | nullable | 最近登录时间 |
-| created_at | datetime | not null | 创建时间 |
-| updated_at | datetime | not null | 更新时间 |
+| id | BIGINT UNSIGNED | PK | 设置 ID，单活动阶段通常只有一行 |
+| activity_title | VARCHAR(200) | not null | 活动标题 |
+| start_time | DATETIME | not null | 活动开始时间 |
+| end_time | DATETIME | not null | 活动结束时间 |
+| leaderboard_limit | INT | not null, default 100 | 用户端排行榜展示数量 |
+| show_realtime_leaderboard | BOOLEAN | not null, default true | 是否展示实时榜单 |
+| show_frozen_leaderboard | BOOLEAN | not null, default false | 是否展示冻结榜单 |
+| anti_cheat_enabled | BOOLEAN | not null, default true | 是否启用防作弊 |
+| created_at | DATETIME | not null | 创建时间 |
+| updated_at | DATETIME | not null | 更新时间 |
 
-#### 索引建议
-
-- unique index：`username`
-- index：`status`
+约束：`start_time < end_time`，`leaderboard_limit > 0`。
 
 ---
 
-### 6.13 admin_operation_logs 管理员操作日志表
+### 6.13 anti_cheat_events 风险事件表
 
 | 字段 | 类型 | 约束 | 说明 |
 |---|---|---|---|
-| id | bigint / uuid | PK | 日志 ID |
-| admin_id | bigint / uuid | FK, not null | 管理员 ID |
-| action | varchar(100) | not null | 操作类型 |
-| target_type | varchar(100) | not null | 操作对象类型 |
-| target_id | varchar(100) | nullable | 操作对象 ID |
-| before_value | json / text | nullable | 修改前内容 |
-| after_value | json / text | nullable | 修改后内容 |
-| ip | varchar(64) | nullable | IP 地址 |
-| user_agent | varchar(500) | nullable | UA |
-| created_at | datetime | not null | 创建时间 |
+| id | BIGINT UNSIGNED | PK | 风险事件 ID |
+| user_id | BIGINT UNSIGNED | FK, not null | 用户 ID |
+| session_id | BIGINT UNSIGNED | nullable, FK | 游戏局 ID |
+| event_id | BIGINT UNSIGNED | nullable, FK | 游戏事件 ID |
+| rule_code | VARCHAR(100) | not null | 风控规则编码 |
+| risk_level | VARCHAR(20) | not null | low/medium/high/critical |
+| risk_score | INT | not null | 风险分 |
+| evidence | JSON | nullable | 命中证据 |
+| status | VARCHAR(20) | not null, default `open` | open/confirmed/ignored/resolved |
+| reviewed_by | BIGINT UNSIGNED | nullable, FK | 审核管理员 |
+| reviewed_at | DATETIME | nullable | 审核时间 |
+| created_at | DATETIME | not null | 创建时间 |
+
+---
+
+### 6.14 anti_cheat_rules 防作弊规则配置表
+
+| 字段 | 类型 | 约束 | 说明 |
+|---|---|---|---|
+| id | BIGINT UNSIGNED | PK | 规则 ID |
+| rule_code | VARCHAR(100) | unique, not null | 规则编码 |
+| name | VARCHAR(100) | not null | 规则名称 |
+| description | VARCHAR(500) | nullable | 规则说明 |
+| threshold_value | VARCHAR(100) | nullable | 阈值配置 |
+| enabled | BOOLEAN | not null, default true | 是否启用 |
+| auto_exclude | BOOLEAN | not null, default false | 命中后是否自动排除 |
+| created_at | DATETIME | not null | 创建时间 |
+| updated_at | DATETIME | not null | 更新时间 |
+
+初始化规则建议包括：分数增长速度异常、跳跃间隔过于稳定、接口请求频率异常、客户端签名异常。
+
+---
+
+### 6.15 leaderboard_freezes 排行榜冻结批次表
+
+| 字段 | 类型 | 约束 | 说明 |
+|---|---|---|---|
+| id | BIGINT UNSIGNED | PK | 冻结批次 ID |
+| name | VARCHAR(200) | not null | 冻结名称 |
+| status | VARCHAR(20) | not null, default `draft` | draft/frozen/cancelled |
+| total_count | INT | not null, default 0 | 榜单人数 |
+| generated_by | BIGINT UNSIGNED | FK, not null | 生成人 |
+| frozen_by | BIGINT UNSIGNED | nullable, FK | 冻结人 |
+| generated_at | DATETIME | not null | 生成时间 |
+| frozen_at | DATETIME | nullable | 冻结时间 |
+| remark | TEXT | nullable | 备注 |
+
+---
+
+### 6.16 leaderboard_freeze_items 排行榜冻结明细表
+
+| 字段 | 类型 | 约束 | 说明 |
+|---|---|---|---|
+| id | BIGINT UNSIGNED | PK | 冻结明细 ID |
+| freeze_id | BIGINT UNSIGNED | FK, not null | 冻结批次 ID |
+| rank_no | INT | not null | 名次 |
+| user_id | BIGINT UNSIGNED | FK, not null | 用户 ID |
+| display_code | VARCHAR(32) | not null | 用户端展示码快照 |
+| score | INT | not null | 冻结分数 |
+| achieved_at | DATETIME | nullable | 达成时间 |
+| session_id | BIGINT UNSIGNED | nullable, FK | 最高分来源游戏局 |
+| created_at | DATETIME | not null | 创建时间 |
+
+索引建议：`freeze_id + rank_no` 唯一，`freeze_id + user_id` 用于查询用户冻结排名。
 
 ---
 
@@ -1819,7 +1881,66 @@ Query：
 
 ---
 
-### 9.7 系统设置
+### 9.7 素材资源管理
+
+#### GET `/api/admin/assets`
+
+查询素材资源位列表。
+
+Query：
+
+| 参数 | 必填 | 说明 |
+|---|---|---|
+| status | 否 | enabled/disabled |
+
+---
+
+#### GET `/api/admin/assets/{assetKey}`
+
+获取单个资源位详情。
+
+`assetKey` 可选值：
+
+```text
+player / boxTop / boxSide / cylTop / cylSide / bg
+```
+
+---
+
+#### PATCH `/api/admin/assets/{assetKey}`
+
+更新素材资源位配置。
+
+请求体示例：
+
+```json
+{
+  "name": "小人（护士）",
+  "description": "透明底 PNG，建议宽高比约 1:2，图片底部为脚。",
+  "fileUrl": "assets/player.png",
+  "fileType": "png",
+  "fitMode": "contain",
+  "status": "enabled"
+}
+```
+
+说明：`bg.fileUrl` 允许为空，表示用户端使用内置渐变背景。
+
+---
+
+#### POST `/api/admin/assets/{assetKey}/upload`
+
+上传或替换某个资源位的素材文件。
+
+请求：`multipart/form-data`
+
+| 字段 | 必填 | 说明 |
+|---|---|---|
+| file | 是 | 图片文件，支持 PNG/JPG/JPEG/WebP |
+
+---
+
+### 9.8 系统设置
 
 #### GET `/api/admin/settings`
 
@@ -1845,7 +1966,7 @@ Query：
 
 ---
 
-### 9.8 防作弊管理
+### 9.9 防作弊管理
 
 #### GET `/api/admin/anti-cheat-events`
 
@@ -1886,7 +2007,7 @@ Query：
 
 ---
 
-### 9.9 排行榜管理
+### 9.10 排行榜管理
 
 #### GET `/api/admin/leaderboard`
 
@@ -1980,6 +2101,10 @@ Query：
 - 活动结束后不能继续产生有效分数。
 - 跳一跳分数需要通过事件日志、分数同步、频率限制和风险规则进行校验。
 - 高风险分数不进入公开排行榜，除非管理员人工恢复。
+
+#### H5 防作弊边界
+
+H5 运行在用户设备和浏览器环境中，无法绝对防止本地调试、请求伪造或分数篡改。本项目防作弊目标是通过事件日志、频率限制、签名校验、风险规则和人工审核降低作弊风险，并为排行榜审核提供证据链；不承诺完全阻止所有作弊行为。若活动涉及奖品或严肃评奖，应优先采用事件上报 + 服务端重算/校验，并配合人工冻结榜单。
 
 ### 10.4 富文本安全
 
